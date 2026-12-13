@@ -16,7 +16,8 @@ dolphin
 konsole
 kate
 ark
-spectacle
+# In KDE 6 heet dit pakket kde-spectacle; bare `spectacle` bestaat niet meer.
+kde-spectacle
 xdg-desktop-portal-kde
 kwalletmanager
 print-manager

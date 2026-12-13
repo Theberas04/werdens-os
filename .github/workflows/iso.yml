@@ -81,13 +81,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            live-build debootstrap squashfs-tools xorriso mtools \
+            debootstrap squashfs-tools xorriso mtools cpio \
             xz-utils zstd file gnupg
           sudo apt-get install -y --no-install-recommends syslinux-common isolinux || true
           sudo apt-get install -y --no-install-recommends syslinux-efi grub-efi-amd64-bin grub-pc-bin || true
-          echo "--- wat is er ---"
-          for t in lb debootstrap mksquashfs xorriso; do printf '%-14s ' "$t"; command -v "$t" || echo ONTBREEKT; done
-          lb --version || true
+          for t in debootstrap mksquashfs xorriso; do printf '%-14s ' "$t"; command -v "$t" || echo ONTBREEKT; done
+
+      - name: Debian's live-build (Ubuntu's versie is te oud voor trixie)
+        run: |
+          # Ubuntu 24.04 levert live-build 20230502. Die zoekt de kernel via
+          # dists/trixie/Contents-amd64.gz, dat trixie niet meer publiceert (het
+          # staat nu per component), kent --bootloaders niet, en zet de
+          # security-suite op <suite>/updates in plaats van <suite>-security.
+          # Debian's versie leest LB_LINUX_PACKAGES direct en hangt alleen aan
+          # cpio + debootstrap, die er allebei al zijn.
+          cd /tmp
+          curl -fsSLO "http://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb"
+          sudo dpkg -i "live-build_20250505+deb13u1_all.deb"
+          echo "--- nu actief ---"
+          command -v lb && lb --version
 
       - name: De Werdens OS ISO bouwen
         run: |

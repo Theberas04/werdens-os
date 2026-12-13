@@ -1,0 +1,80 @@
+# Werdens OS — wat er standaard op staat.
+#
+# De vijf Werdens Media-apps komen niet uit deze lijst maar uit de .deb's in
+# packages/, die een hook installeert (zie config/hooks/0100-werdens-apps.hook.chroot).
+
+## Bureaublad: KDE Plasma, zoals afgesproken.
+kde-plasma-desktop
+kde-standard
+sddm
+sddm-theme-debian-breeze
+plasma-nm
+plasma-pa
+bluedevil
+kde-config-sddm
+dolphin
+konsole
+kate
+ark
+spectacle
+xdg-desktop-portal-kde
+kwalletmanager
+print-manager
+systemsettings
+
+## Installer.
+calamares
+calamares-settings-debian
+parted
+gparted
+
+## Kantoor: LibreOffice als vangnet tot de Werdens Media-apps stabiel zijn.
+libreoffice
+libreoffice-l10n-nl
+libreoffice-kf6
+fonts-liberation
+fonts-ibm-plex
+
+## Wat de Werdens-apps zelf nodig hebben (GPU, vensters, spraak).
+libxkbcommon0
+libvulkan1
+mesa-vulkan-drivers
+libwayland-client0
+libx11-6
+libx11-xcb1
+libxkbcommon-x11-0
+libxcursor1
+libxi6
+libxrandr2
+xdg-desktop-portal
+espeak-ng
+
+## Basis.
+firefox-esr
+thunderbird
+vlc
+gwenview
+okular
+ffmpeg
+htop
+curl
+wget
+git
+nano
+vim
+unzip
+zip
+rsync
+locales
+sudo
+fonts-noto
+fonts-noto-color-emoji
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+network-manager
+openssh-client
+cups
+system-config-printer
+kde-config-gtk-style

@@ -1,0 +1,33 @@
+---
+# Werdens OS — Calamares-merk.
+#
+# De installer zelf komt uit het Debian-pakket calamares-settings-debian; die
+# levert de modulevolgorde (settings.conf). Deze map levert alleen het merk, en
+# de branding-hook zet `branding: werdens` in settings.conf.
+componentName: werdens
+
+strings:
+    productName:         "Werdens OS"
+    shortProductName:    "Werdens"
+    version:             "1.0"
+    shortVersion:        "1.0"
+    versionedName:       "Werdens OS 1.0"
+    shortVersionedName:  "Werdens 1.0"
+    bootloaderEntryName: "Werdens OS"
+    productUrl:          "https://github.com/Theberas04/werdens-kantoor"
+    supportUrl:          "https://github.com/Theberas04/werdens-kantoor/issues"
+    releaseNotesUrl:     ""
+    knownIssuesUrl:      ""
+    donateUrl:           ""
+
+images:
+    productLogo:    "werdens-os-logo.png"
+    productIcon:    "werdens-os-logo.png"
+    productWelcome: "werdens-os-logo.png"
+
+# De huisstijl van Werdens Media.
+style:
+    sidebarBackground:    "#1c2430"
+    sidebarText:          "#ffffff"
+    sidebarTextSelect:    "#41dbe9"
+    sidebarTextHighlight: "#2e6bff"

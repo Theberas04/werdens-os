@@ -1,0 +1,47 @@
+#!/bin/sh
+# Werdens OS — eigen identiteit, bureaubladachtergrond en Calamares-merk.
+set -e
+
+echo "Werdens OS: branding toepassen"
+
+# os-release: Debian blijft de basis, maar het systeem stelt zich als Werdens OS voor.
+if [ -f /etc/os-release ]; then
+    sed -i 's|^PRETTY_NAME=.*|PRETTY_NAME="Werdens OS (op Debian GNU/Linux)"|' /etc/os-release
+    grep -q '^WERDENS_OS=' /etc/os-release || echo 'WERDENS_OS=1' >>/etc/os-release
+fi
+
+# De live-gebruiker en de standaardachtergrond van Plasma.
+install -d /usr/share/wallpapers/WerdensOS/contents/images
+if [ -f /usr/share/werdens-os/wallpaper.png ]; then
+    cp /usr/share/werdens-os/wallpaper.png /usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png
+fi
+
+for skel in /etc/skel /home/*; do
+    [ -d "$skel" ] || continue
+    install -d "$skel/.config"
+    cat >"$skel/.config/kdeglobals" <<'EOF'
+[KDE]
+SingleClick=false
+
+[General]
+BrowserApplication=firefox-esr.desktop
+EOF
+    cat >"$skel/.config/plasma-org.kde.plasma.desktop-appletsrc" <<'EOF'
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png
+EOF
+    chown -R 1000:1000 "$skel/.config" 2>/dev/null || true
+done
+
+# Calamares: ons eigen merk als standaard.
+if [ -d /etc/calamares/branding/werdens ]; then
+    sed -i 's|^branding:.*|branding: werdens|' /etc/calamares/settings.conf
+fi
+
+# SDDM: Werdens OS-groet in plaats van de Debian-thema-tekst.
+if [ -f /usr/share/sddm/themes/debian-theme/theme.conf ]; then
+    sed -i 's|^Background=.*|Background=/usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png|' \
+        /usr/share/sddm/themes/debian-theme/theme.conf || true
+fi
+
+echo "Werdens OS: branding klaar"

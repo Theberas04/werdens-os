@@ -1,0 +1,6 @@
+build/packages/
+build/config/includes.chroot/opt/
+build/live-image-*
+build/*.iso
+build/chroot/
+build/binary/

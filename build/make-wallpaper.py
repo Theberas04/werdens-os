@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Werdens OS — genereer de bureaubladachtergrond.
+
+    python3 make-wallpaper.py            # 1920x1080
+    python3 make-wallpaper.py 3840 2160  # 4K
+
+Schrijft config/includes.chroot/usr/share/werdens-os/wallpaper.png, dat de
+branding-hook naar /usr/share/wallpapers/WerdensOS/ kopieert.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "config" / "includes.chroot" / "usr" / "share" / "werdens-os" / "wallpaper.png"
+FONT = Path("/home/hermes/werdens-media-encoder/ui/fonts/ibm-plex-sans-bold.ttf")
+GRADIENT = ("#41DBE9", "#2E6BFF", "#3B3BF5")
+
+
+def gradient(width: int, height: int) -> Image.Image:
+    stops = np.array([0.0, 0.55, 1.0])
+    colours = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in GRADIENT], dtype=float)
+    # Diagonaal van linksboven naar rechtsonder.
+    x = np.linspace(0.0, 1.0, width)[None, :]
+    y = np.linspace(0.0, 1.0, height)[:, None]
+    t = (x + y) / 2.0
+    pixels = np.stack([np.interp(t, stops, colours[:, ch]) for ch in range(3)], axis=-1)
+    alpha = np.full((height, width, 1), 255.0)
+    return Image.fromarray(np.concatenate([pixels, alpha], axis=-1).astype(np.uint8), mode="RGBA")
+
+
+def main() -> None:
+    width = int(sys.argv[1]) if len(sys.argv) > 1 else 1920
+    height = int(sys.argv[2]) if len(sys.argv) > 2 else 1080
+
+    image = gradient(width, height).convert("RGBA")
+
+    if FONT.exists():
+        draw = ImageDraw.Draw(image)
+        title = "Werdens OS"
+        sub = "Werdens Media"
+        title_size = height // 9
+        sub_size = max(18, title_size // 3)
+        title_font = ImageFont.truetype(str(FONT), title_size)
+        sub_font = ImageFont.truetype(str(FONT), sub_size)
+
+        # Beide regels als één blok, met een vaste tussenruimte, gecentreerd.
+        tl, tt, tr, tb = title_font.getbbox(title)
+        sl, st, sr, sb = sub_font.getbbox(sub)
+        title_h, sub_h = tb - tt, sb - st
+        gap = title_size // 2
+        block_h = title_h + gap + sub_h
+        top_y = (height - block_h) / 2
+
+        draw.text(((width - (tr - tl)) / 2 - tl, top_y - tt), title, font=title_font, fill=(255, 255, 255, 240))
+        draw.text(
+            ((width - (sr - sl)) / 2 - sl, top_y + title_h + gap - st),
+            sub,
+            font=sub_font,
+            fill=(255, 255, 255, 175),
+        )
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    image.convert("RGB").save(OUT, "PNG")
+    print(f"achtergrond: {OUT.relative_to(HERE)} ({width}x{height})")
+
+    # Calamares' merk gebruikt hetzelfde beeldmerk als de hub.
+    logo_src = Path("/home/hermes/werdens-kantoor/assets/app-icon/werdenskantoor-1024.png")
+    logo_out = HERE / "config" / "includes.chroot" / "etc" / "calamares" / "branding" / "werdens" / "werdens-os-logo.png"
+    if logo_src.exists():
+        Image.open(logo_src).convert("RGBA").resize((512, 512), Image.LANCZOS).save(logo_out, "PNG")
+        print(f"calamares-logo: {logo_out.relative_to(HERE)}")
+    else:
+        print(f"calamares-logo overgeslagen: {logo_src} bestaat niet (bouw eerst de hub)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Installeert de Werdens Media-apps die build-iso.sh in de chroot heeft gezet.
+set -e
+
+if ! ls /opt/werdens/packages/*.deb >/dev/null 2>&1; then
+    echo "Werdens OS: geen app-pakketten gevonden, doorgaan zonder"
+    exit 0
+fi
+
+echo "Werdens OS: Werdens Media-apps installeren"
+# Via apt, zodat de afhankelijkheden meteen meegenomen worden.
+apt-get install -y --no-install-recommends /opt/werdens/packages/*.deb
+
+# De .deb's zelf hoeven niet in de image te blijven staan.
+rm -rf /opt/werdens/packages
+
+# De desktop-database en de iconencache bijwerken, anders tonen de tegels
+# pas na de eerste login.
+command -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true

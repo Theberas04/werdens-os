@@ -1,0 +1,33 @@
+#!/bin/sh
+# Werdens OS — live-build-configuratie. `lb config` voert dit script uit.
+#
+# De basis is Debian 13 (trixie) met KDE Plasma, Calamares als installer en
+# LibreOffice als kantoor-vangnet naast de Werdens Media-apps.
+set -e
+
+lb config noauto \
+  --distribution trixie \
+  --parent-distribution trixie \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --mode debian \
+  --system live \
+  --binary-images iso-hybrid \
+  --debian-installer none \
+  --bootloaders "syslinux,grub-efi" \
+  --memtest none \
+  --iso-application "Werdens OS" \
+  --iso-preparer "Werdens Media" \
+  --iso-publisher "Werdens Media" \
+  --iso-volume "WERDENSOS" \
+  --bootappend-live "boot=live components locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us" \
+  --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
+  --linux-flavours "amd64" \
+  --linux-packages "linux-image" \
+  --apt-indices false \
+  --apt-recommends true \
+  --firmware-binary true \
+  --firmware-chroot true \
+  --initsystem systemd \
+  --compression xz \
+  --image-name "werdens-os" \
+  "${@}"

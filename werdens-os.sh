@@ -147,8 +147,22 @@ IP="$(pct exec "$CTID" -- ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}'
 
 stap "Bouwen in de container (dit duurt 1 tot 3 uur)"
 
-zeg "  de container haalt het bouwscript op en doet de rest"
-if ! pct exec "$CTID" -- bash -lc "curl -fsSL $RAW/guest-build.sh -o /root/guest-build.sh && bash /root/guest-build.sh"; then
+zeg "  het bouwscript gaat via de host naar binnen (een verse container heeft nog geen curl)"
+GAST="$(mktemp)"
+if ! curl -fsSL "$RAW/guest-build.sh" -o "$GAST"; then
+    fout "guest-build.sh ophalen op de host mislukt"
+    rm -f "$GAST"
+    exit 1
+fi
+if ! pct push "$CTID" "$GAST" /root/guest-build.sh --perms 0755; then
+    fout "het bouwscript de container in krijgen mislukt"
+    rm -f "$GAST"
+    exit 1
+fi
+rm -f "$GAST"
+ok "bouwscript in de container"
+
+if ! pct exec "$CTID" -- bash /root/guest-build.sh; then
     fout "het bouwen in de container is mislukt"
     zeg "  logs: pct exec $CTID -- tail -n 200 /root/werdens-build.log"
     zeg "  opnieuw proberen: pct exec $CTID -- bash /root/guest-build.sh"

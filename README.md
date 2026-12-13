@@ -59,8 +59,10 @@ qm importdisk 900 /root/werdens-os/live-image-amd64.hybrid.iso local-lvm
 1. `werdens-os.sh` (op de host) maakt een **privileged** Debian 13-container.
    Privileged omdat `live-build` in de container moet kunnen mounten en chrooten;
    dat lukt niet in een unprivileged container.
-2. `guest-build.sh` (in de container) installeert `live-build`, `debootstrap`,
-   `xorriso`, `squashfs-tools` en Rust, haalt de vijf repo's op, en bouwt.
+2. `guest-build.sh` wordt door de host de container in geduwd (`pct push`) en daar
+   gestart — een verse Debian-container heeft nog geen `curl`. Het script
+   installeert `live-build`, `debootstrap`, `xorriso`, `squashfs-tools` en Rust,
+   haalt de vijf repo's op, en bouwt.
 3. De `.deb`'s komen uit `build/build-debs-sequential.sh`: één app tegelijk,
    met opruimen tussendoor, zodat het ook op een krappe schijf past.
 4. `build/build-iso.sh` zet de `.deb`'s in de chroot, laat een hook ze

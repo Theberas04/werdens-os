@@ -7,7 +7,6 @@ set -e
 
 lb config noauto \
   --distribution trixie \
-  --parent-distribution trixie \
   --archive-areas "main contrib non-free non-free-firmware" \
   --mode debian \
   --system live \
@@ -29,5 +28,4 @@ lb config noauto \
   --firmware-chroot true \
   --initsystem systemd \
   --compression xz \
-  --image-name "werdens-os" \
   "${@}"

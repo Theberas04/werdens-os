@@ -63,6 +63,9 @@ apt-get install -y -qq --no-install-recommends \
     syslinux-common isolinux syslinux-efi grub-efi-amd64-bin grub-pc-bin mtools \
     git curl ca-certificates gnupg file xz-utils zstd \
     build-essential pkg-config libasound2-dev libssl-dev \
+    libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev \
+    libwayland-dev libgl1-mesa-dev libegl1-mesa-dev \
+    libfontconfig1-dev libfreetype6-dev \
     >/dev/null
 for cmd in lb debootstrap mksquashfs xorriso git cargo; do
     command -v "$cmd" >/dev/null 2>&1 && ok "$cmd" || let_op "$cmd nog niet aanwezig"
@@ -117,8 +120,16 @@ fi
 stap "De vijf .deb-pakketten bouwen (dit is het langste stuk)"
 zeg "  de release-builds zijn zwaar: reken op 1 tot 2 uur voor alle vijf"
 if ! "$KIT/build-debs-sequential.sh" "$WERDENS_DIR"; then
-    fout "de .deb's bouwen is mislukt"
-    exit 1
+    DEBS="$(ls -1 "$KIT"/packages/*.deb 2>/dev/null | wc -l)"
+    if [ "$DEBS" -eq 0 ]; then
+        fout "geen enkele .deb gebouwd — zie de fouten hierboven"
+        exit 1
+    fi
+    let_op "niet alle vijf de apps zijn gelukt ($DEBS van 5)"
+    zeg "     ontbrekend: $(for a in "${APPS[@]}"; do
+        ls "$KIT"/packages/"${a//-/}"_*.deb >/dev/null 2>&1 || printf '%s ' "$a"
+    done)"
+    zeg "     de ISO wordt wel gerold, met de pakketten die er zijn"
 fi
 ok "$(ls -1 "$KIT"/packages/*.deb 2>/dev/null | wc -l) pakket(ten) in $KIT/packages"
 

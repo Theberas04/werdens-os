@@ -60,12 +60,14 @@ for cmd in pct pveam curl; do
 done
 [ "$FOUTEN" -eq 0 ] || { zeg ""; zeg "Stop: dit is geen Proxmox-host."; exit 1; }
 
+HERVATTEN=0
 if [ -n "$CTID" ]; then
     if pct status "$CTID" >/dev/null 2>&1; then
-        fout "container $CTID bestaat al. Kies een ander ID of ruim hem op: pct destroy $CTID"
-        exit 1
+        ok "container $CTID bestaat al — ik hervat in plaats van hem opnieuw te maken"
+        HERVATTEN=1
+    else
+        ok "container-ID $CTID (vast)"
     fi
-    ok "container-ID $CTID (vast)"
 else
     for i in $(seq 130 199); do
         if ! pct status "$i" >/dev/null 2>&1; then CTID="$i"; break; fi
@@ -75,6 +77,17 @@ else
 fi
 
 # ---------------------------------------------------------------- template
+
+if [ "$HERVATTEN" -eq 1 ]; then
+    stap "Bestaande container $CTID hervatten"
+    if pct status "$CTID" | grep -q running; then
+        ok "draait al"
+    elif pct start "$CTID" >/dev/null 2>&1; then
+        ok "gestart"
+    else
+        fout "container $CTID wil niet starten"; exit 1
+    fi
+else
 
 stap "Debian $DEBIAN-template"
 
@@ -142,6 +155,8 @@ done
 
 IP="$(pct exec "$CTID" -- ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)"
 [ -n "$IP" ] && ok "IP-adres $IP" || let_op "nog geen IP-adres op eth0"
+
+fi  # einde aanmaken-of-hervatten
 
 # ---------------------------------------------------------------- bouwen
 

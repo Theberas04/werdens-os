@@ -23,6 +23,23 @@ VERSION="${WERDENS_VERSION:-0.1.0}"
 OUT="$HERE/packages"
 mkdir -p "$OUT"
 
+# Deze builds zijn zwaar en een container met 8 GB valt om. Twee knoppen:
+# cargo start standaard net zoveel rustc's als er cores zijn, en `codegen-units = 1`
+# (pdf en kantoor) perst de hele krat in één codegen-eenheid — samen piekt dat
+# ruim boven 8 GB en slaat de OOM-killer toe. Beperk het aantal parallelle taken
+# en hak de codegen in meer, kleinere stukken; dat kost een paar procent runtime
+# en scheelt gigabytes piekgeheugen.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS="${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-16}"
+export CARGO_PROFILE_RELEASE_LTO="${CARGO_PROFILE_RELEASE_LTO:-thin}"
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="${CARGO_PROFILE_RELEASE_OPT_LEVEL:-2}"
+echo "geheugen: ${CARGO_BUILD_JOBS} parallelle taken, codegen-units ${CARGO_PROFILE_RELEASE_CODEGEN_UNITS}, lto ${CARGO_PROFILE_RELEASE_LTO}, opt ${CARGO_PROFILE_RELEASE_OPT_LEVEL}"
+if [[ -r /proc/meminfo ]]; then
+  mem_mb="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+  echo "geheugen: ${mem_mb} MB RAM in deze machine"
+  [[ "$mem_mb" -lt 6000 ]] && echo "let op: onder 6 GB wordt dit krap, geef de container meer (RAM=12288)"
+fi
+
 # Kleinste eerst, zodat een fout snel zichtbaar is.
 APPS=(
   "werdenspresentatie:werdens-presentatie"

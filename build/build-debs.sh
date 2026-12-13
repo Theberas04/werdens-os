@@ -13,9 +13,25 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="${REPO_ROOT:-$(cd "$HERE/.." && pwd)}"
+# De repo-map is de map met de vijf Werdens-repo's naast elkaar; die staat niet
+# per se direct boven deze map (de kit kan ook los gekopieerd zijn).
+if [[ -z "${REPO_ROOT:-}" ]]; then
+  for candidate in "$HERE/.." "$HERE/../.." "$HERE/../../.."; do
+    candidate="$(cd "$candidate" 2>/dev/null && pwd)" || continue
+    if [[ -d "$candidate/werdens-kantoor" ]]; then REPO_ROOT="$candidate"; break; fi
+  done
+fi
+[[ -n "${REPO_ROOT:-}" ]] || { echo "error: zet REPO_ROOT op de map met de vijf Werdens-repo's" >&2; exit 1; }
 OUT="$HERE/packages"
 VERSION="${WERDENS_VERSION:-0.1.0}"
+
+# Zelfde geheugenrem als in build-debs-sequential.sh: zonder dit start cargo net
+# zoveel rustc's als er cores zijn en slaat op een container met 8 GB de
+# OOM-killer toe.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS="${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-16}"
+export CARGO_PROFILE_RELEASE_LTO="${CARGO_PROFILE_RELEASE_LTO:-thin}"
+export CARGO_PROFILE_RELEASE_OPT_LEVEL="${CARGO_PROFILE_RELEASE_OPT_LEVEL:-2}"
 
 # app-id : repo-map
 APPS=(

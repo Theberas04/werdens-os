@@ -1,6 +1,6 @@
 name: Werdens OS ISO
 
-# Bouwt de vijf .deb-pakketten en rolt daar de Werdens OS live-ISO van.
+# Rolt de Werdens OS live-ISO van de vijf .deb-pakketten.
 #
 # Waarom dit werkt waar de Hermes-LXC faalt: een GitHub-runner is een volledige
 # VM met echte root, dus live-build mag mounten en chrooten. In de LXC kan dat
@@ -8,37 +8,29 @@ name: Werdens OS ISO
 # device-nodes zijn daar verboden). Een *Docker*-container op een runner mag
 # evenmin mounten — vandaar `runs-on` op de VM zelf, zonder `container:`.
 #
-# De repo is publiek, dus deze minuten kosten niets.
+# De .deb's komen uit de debs.yml-run (die bouwt ze in ~1u15). Zo hoeft een fout
+# in de ISO-configuratie niet telkens die pakketten opnieuw te bouwen.
 #
 #   gh workflow run iso.yml
-#
-# Daarna: ISO en .deb's staan als artifact onder de run.
+#   gh workflow run iso.yml -f debs_run_id=12345678    # specifieke deb-run
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Versienummer van de pakketten"
+      debs_run_id:
+        description: "Run-ID van de .deb-build (leeg = de nieuwste geslaagde)"
         required: false
-        default: "0.1.0"
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   iso:
-    name: .deb's + ISO bouwen
+    name: de live-ISO
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
-
-    env:
-      WERDENS_VERSION: ${{ inputs.version || '0.1.0' }}
-      # Geheugenrem, zie de toelichting in build-debs-sequential.sh: de
-      # codegen-piek van pdf/kantoor is de gevaarlijkste.
-      CARGO_BUILD_JOBS: "4"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-      CARGO_PROFILE_RELEASE_LTO: "thin"
-      CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+    timeout-minutes: 150
 
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +38,6 @@ jobs:
       - name: Ruimte vrijmaken
         run: |
           df -h /
-          # De runner-image staat vol toolchains die wij niet gebruiken.
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
                       /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
                       /usr/local/graalvm /usr/local/.ghcup \
@@ -54,55 +45,49 @@ jobs:
           sudo apt-get clean
           df -h /
 
+      - name: Welke .deb-run gebruiken we
+        id: bron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rid="${{ inputs.debs_run_id }}"
+          if [ -z "$rid" ]; then
+            rid="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=debs.yml \
+                   --status success --limit 1 --json databaseId -q '.[0].databaseId')"
+          fi
+          if [ -z "$rid" ]; then
+            echo "Geen geslaagde debs.yml-run gevonden. Draai eerst: gh workflow run debs.yml" >&2
+            exit 1
+          fi
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+          echo "ik gebruik de .deb's uit run $rid"
+
+      - name: De .deb's ophalen
+        uses: actions/download-artifact@v4
+        with:
+          name: werdens-debs
+          run-id: ${{ steps.bron.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build/packages
+
+      - name: Controleren wat er binnen is
+        run: |
+          ls -lh build/packages/ || true
+          n="$(ls -1 build/packages/*.deb 2>/dev/null | wc -l)"
+          echo "$n pakket(ten) ontvangen"
+          [ "$n" -gt 0 ] || { echo "geen .deb's ontvangen" >&2; exit 1; }
+
       - name: Bouwstenen installeren
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             live-build debootstrap squashfs-tools xorriso mtools \
-            xz-utils zstd file gnupg \
-            build-essential pkg-config libssl-dev \
-            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev \
-            libwayland-dev libgl1-mesa-dev libegl1-mesa-dev \
-            libfontconfig1-dev libfreetype6-dev
-          # Deze twee staan niet in elke Ubuntu-versie; zonder de een of de
-          # ander rolt er nog steeds een bruikbare ISO uit.
+            xz-utils zstd file gnupg
           sudo apt-get install -y --no-install-recommends syslinux-common isolinux || true
           sudo apt-get install -y --no-install-recommends syslinux-efi grub-efi-amd64-bin grub-pc-bin || true
-          # ALSA-headers: op 24.04 is dat libasound2-dev, op oudere images anders.
-          sudo apt-get install -y --no-install-recommends libasound2-dev \
-            || sudo apt-get install -y --no-install-recommends libasound2t64-dev || true
           echo "--- wat is er ---"
           for t in lb debootstrap mksquashfs xorriso; do printf '%-14s ' "$t"; command -v "$t" || echo ONTBREEKT; done
           lb --version || true
-
-      - name: Rust
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update || true
-          rustup default stable || true
-          . "$HOME/.cargo/env"
-          cargo --version
-
-      - name: De vijf Werdens-repo's ophalen
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/apps"
-          for app in werdens-kantoor werdens-tekst werdens-reken werdens-presentatie werdens-pdf; do
-            echo "== $app"
-            git clone --depth 1 "https://github.com/Theberas04/$app.git" "$GITHUB_WORKSPACE/apps/$app"
-          done
-
-      - name: De vijf .deb-pakketten bouwen
-        run: |
-          . "$HOME/.cargo/env"
-          ./build/build-debs-sequential.sh "$GITHUB_WORKSPACE/apps"
-
-      - name: .deb's bewaren
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: werdens-debs
-          path: build/packages/*.deb
-          if-no-files-found: warn
-          retention-days: 30
 
       - name: De Werdens OS ISO bouwen
         run: |

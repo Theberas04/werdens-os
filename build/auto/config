@@ -3,23 +3,29 @@
 #
 # De basis is Debian 13 (trixie) met KDE Plasma, Calamares als installer en
 # LibreOffice als kantoor-vangnet naast de Werdens Media-apps.
+#
+# Let op: live-build is versiegevoelig. Ubuntu's pakket (24.04) is ouder dan
+# Debian's en kent `--bootloaders` en `--bootappend-live-failsafe` niet; met die
+# opties erin stopt `lb config` met "unrecognized option". Daarom probeer ik ze
+# hieronder en laat ze weg als deze versie ze niet kent. Voor iso-hybrid is de
+# standaard al syslinux + grub-efi, dus zonder de optie verandert er niets.
 set -e
 
-lb config noauto \
+HELP="$(lb config --help 2>&1 || true)"
+
+set -- \
   --distribution trixie \
   --archive-areas "main contrib non-free non-free-firmware" \
   --mode debian \
   --system live \
   --binary-images iso-hybrid \
   --debian-installer none \
-  --bootloaders "syslinux,grub-efi" \
   --memtest none \
   --iso-application "Werdens OS" \
   --iso-preparer "Werdens Media" \
   --iso-publisher "Werdens Media" \
   --iso-volume "WERDENSOS" \
   --bootappend-live "boot=live components locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us" \
-  --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
   --linux-flavours "amd64" \
   --linux-packages "linux-image" \
   --apt-indices false \
@@ -27,5 +33,14 @@ lb config noauto \
   --firmware-binary true \
   --firmware-chroot true \
   --initsystem systemd \
-  --compression xz \
-  "${@}"
+  --compression xz
+
+if printf '%s' "$HELP" | grep -q -- '--bootloaders'; then
+  set -- "$@" --bootloaders "syslinux,grub-efi"
+fi
+
+if printf '%s' "$HELP" | grep -q -- '--bootappend-live-failsafe'; then
+  set -- "$@" --bootappend-live-failsafe "boot=live components memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal"
+fi
+
+lb config noauto "$@"

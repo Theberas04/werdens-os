@@ -112,6 +112,25 @@ def main() -> None:
     image.convert("RGB").save(OUT, "PNG")
     print(f"achtergrond: {OUT.relative_to(HERE)} ({width}x{height})")
 
+    # Het beeldmerk als losse PNG: het opstartscherm (Plymouth), de avatar op het
+    # inlogscherm en het Calamares-merk gebruiken alle drie hetzelfde plaatje.
+    if vormen:
+        canvas = 512
+        merk = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+        teken_merk(ImageDraw.Draw(merk, "RGBA"), vormen, 0, 0, canvas,
+                   kleur=(255, 255, 255, 255))
+        for doel in (
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "plymouth"
+                 / "themes" / "werdens" / "logo.png",
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "werdens-os" / "mark.png",
+            HERE / "config" / "includes.chroot" / "etc" / "skel" / ".face.icon",
+        ):
+            doel.parent.mkdir(parents=True, exist_ok=True)
+            merk.save(doel, "PNG")
+            print(f"beeldmerk: {doel.relative_to(HERE)}")
+    else:
+        print("beeldmerk overgeslagen: geen polygonen gevonden")
+
     # Calamares' merk gebruikt hetzelfde beeldmerk als de hub.
     logo_src = Path("/home/hermes/werdens-kantoor/assets/app-icon/werdenskantoor-1024.png")
     logo_out = HERE / "config" / "includes.chroot" / "etc" / "calamares" / "branding" / "werdens" / "werdens-os-logo.png"

@@ -25,7 +25,7 @@ set -- \
   --iso-preparer "Werdens Media" \
   --iso-publisher "Werdens Media" \
   --iso-volume "WERDENSOS" \
-  --bootappend-live "boot=live components locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us" \
+  --bootappend-live "boot=live components username=user user-fullname=Werdens hostname=werdens locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us splash" \
   --linux-flavours "amd64" \
   --linux-packages "linux-image" \
   --apt-indices false \

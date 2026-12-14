@@ -5,9 +5,27 @@ set -e
 echo "Werdens OS: branding toepassen"
 
 # os-release: Debian blijft de basis, maar het systeem stelt zich als Werdens OS voor.
+#
+# NAME moet ook mee: dat is wat KDE's welkomstvenster toont, en zolang daar
+# "Debian GNU/Linux" staat begroet het systeem je met een andere naam dan op het
+# opstartscherm staat.
 if [ -f /etc/os-release ]; then
-    sed -i 's|^PRETTY_NAME=.*|PRETTY_NAME="Werdens OS (op Debian GNU/Linux)"|' /etc/os-release
+    sed -i -e 's|^NAME=.*|NAME="Werdens OS"|' \
+           -e 's|^PRETTY_NAME=.*|PRETTY_NAME="Werdens OS (op Debian GNU/Linux)"|' \
+           -e 's|^HOME_URL=.*|HOME_URL="https://github.com/Theberas04/werdens-os"|' \
+           -e 's|^SUPPORT_URL=.*|SUPPORT_URL="https://github.com/Theberas04/werdens-os"|' \
+           -e 's|^BUG_REPORT_URL=.*|BUG_REPORT_URL="https://github.com/Theberas04/werdens-os/issues"|' \
+        /etc/os-release
     grep -q '^WERDENS_OS=' /etc/os-release || echo 'WERDENS_OS=1' >>/etc/os-release
+fi
+
+# De tekst boven de tekstconsole (Ctrl+Alt+F3) en in de opstartmeldingen.
+if [ -f /etc/issue ]; then
+    printf 'Werdens OS \\n \\l\n' >/etc/issue
+fi
+printf 'Werdens OS \\n \\l\n' >/etc/issue.net
+if [ -f /etc/motd ]; then
+    printf 'Werdens OS — Werdens Media\n\nDe live-sessie heeft geen wachtwoord.\nInstalleer via het pictogram op het bureaublad.\n' >/etc/motd
 fi
 
 # De live-gebruiker en de standaardachtergrond van Plasma.
@@ -67,6 +85,22 @@ fi
 if [ -f /usr/share/sddm/themes/debian-theme/theme.conf ]; then
     sed -i 's|^Background=.*|Background=/usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png|' \
         /usr/share/sddm/themes/debian-theme/theme.conf || true
+fi
+
+# Het Debian-schild als standaardavatar weghalen. Dat plaatje komt uit
+# sddm-theme-debian-breeze; staat het pakket er toch, dan is dit de plek waar het
+# zichtbaar wordt.
+if [ -f /usr/share/werdens-os/mark.png ] && [ -f /usr/share/sddm/faces/.face.icon ]; then
+    cp -f /usr/share/werdens-os/mark.png /usr/share/sddm/faces/.face.icon
+fi
+
+# Opstartscherm: ons thema als standaard. De themabestanden moeten in de
+# initramfs zitten, want daar leest Plymouth ze bij het opstarten — vandaar de
+# -R die de initramfs opnieuw opbouwt. Mislukt dat, dan is dat geen reden om de
+# hele bouw te laten vallen: het systeem start dan met het tekstuele scherm.
+if [ -d /usr/share/plymouth/themes/werdens ]; then
+    plymouth-set-default-theme -R werdens 2>&1 || \
+        echo "Werdens OS: let op — initramfs met het opstartscherm bijwerken mislukte"
 fi
 
 echo "Werdens OS: branding klaar"

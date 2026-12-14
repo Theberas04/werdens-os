@@ -1,0 +1,16 @@
+# Werdens OS — opstartscherm.
+#
+# Hetzelfde verloop als de bureaubladachtergrond (#41DBE9 naar #3B3BF5), met het
+# eigen beeldmerk in het midden. Bewust zonder voortgangsbalk: die moet je met
+# losse plaatjes opbouwen, en een fout in dit script betekent géén opstartscherm
+# in plaats van een lelijk opstartscherm. Een schoon merk op het eigen verloop
+# ziet er verzorgd uit en kan niet stuk.
+
+Window.SetBackgroundTopColor(0.255, 0.859, 0.914);
+Window.SetBackgroundBottomColor(0.231, 0.231, 0.961);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+logo.sprite.SetZ(100);

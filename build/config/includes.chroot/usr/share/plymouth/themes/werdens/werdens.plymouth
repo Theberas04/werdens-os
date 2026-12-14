@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Werdens OS
+Description=Werdens OS opstartscherm — eigen merk op het eigen verloop
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/werdens
+ScriptFile=/usr/share/plymouth/themes/werdens/werdens.script

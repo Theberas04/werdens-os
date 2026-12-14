@@ -56,8 +56,11 @@ def maak(breedte, hoogte, titel_grootte, pad):
         kader = d.textbbox((0, 0), tekst, font=f)
         maten.append((kader[3] - kader[1], ruimte))
 
+    # Niet verticaal centreren: live-build tekent het menu vanaf ongeveer de
+    # helft van het scherm (stdmenu.cfg: vshift 12, rows 10). Zet het blok in de
+    # bovenste 40%, anders schuift het door de menu-items heen.
     blokhoogte = sum(h + r for h, r in maten) - maten[-1][1]
-    y = (hoogte - blokhoogte) // 2
+    y = int(hoogte * 0.08)
 
     for (tekst, f, kleur, _), (h, ruimte) in zip(regels, maten):
         kader = d.textbbox((0, 0), tekst, font=f)

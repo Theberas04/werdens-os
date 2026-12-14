@@ -1,35 +1,43 @@
 # Werdens OS
 
-**Debian 13 + KDE Plasma, met de Werdens Media-office-apps er standaard op.**
+**Debian 13 + KDE Plasma, met de Werdens Media-apps er standaard op.**
 
-Eén commando op je Proxmox-host maakt een container, laat die de vijf Werdens
-Media-apps bouwen, en haalt er een opstartbare live-ISO van Werdens OS uit.
+![Werdens OS opstartscherm](docs/boot-splash.png)
 
-![Werdens OS](docs/werdens-os.png)
+![Debian 13](https://img.shields.io/badge/Debian-13%20trixie-A80030?style=flat-square&logo=debian&logoColor=white)
+![KDE Plasma](https://img.shields.io/badge/KDE-Plasma-1D99F3?style=flat-square&logo=kde&logoColor=white)
+![architectuur](https://img.shields.io/badge/arch-amd64-555?style=flat-square)
+![ISO-bouw](https://github.com/Theberas04/werdens-os/actions/workflows/iso.yml/badge.svg)
+![licentie](https://img.shields.io/badge/licentie-alle%20rechten%20voorbehouden-555?style=flat-square)
 
-`Debian 13` · `KDE Plasma` · `Calamares` · `LibreOffice als vangnet` ·
-eigen huisstijl van Werdens Media
+Een live-ISO met daarop Debian 13, KDE Plasma als bureaublad, en de vijf Werdens
+Media-apps: Werdens Kantoor (hub), Werdens Tekst, Werdens Reken, Werdens
+Presentatie en Werdens PDF. LibreOffice staat er als vangnet naast, tot de
+Werdens-apps uit alpha zijn.
 
-## Draaien
+De ISO wordt in **GitHub Actions** gebouwd. Een runner is een volledige VM met
+echte root, dus `live-build` kan daar mounten en chrooten — wat in een container
+zonder privileges, of in een user-namespace, niet lukt.
 
-Op de Proxmox-host, als root:
+## De ISO ophalen
+
+**Via GitHub Actions** (aanbevolen):
+
+```bash
+gh workflow run debs.yml --repo Theberas04/werdens-os    # de vijf .deb's, ~1u15
+gh workflow run iso.yml  --repo Theberas04/werdens-os    # de ISO, ~20 min
+gh run download --repo Theberas04/werdens-os -n werdens-os-iso
+```
+
+Of via de **Actions-tab**: open de nieuwste `Werdens OS ISO`-run en download het
+artifact `werdens-os-iso`. Dat is `live-image-amd64.hybrid.iso`, ongeveer 3 GB.
+Artifacts blijven 30 dagen staan.
+
+**Of zelf bouwen op een Proxmox-host** — één commando dat een container maakt, de
+vijf apps als `.deb` bouwt en er de ISO van rolt:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Theberas04/werdens-os/main/werdens-os.sh)"
-```
-
-Daarna staat de ISO in `/root/werdens-os/live-image-amd64.hybrid.iso`. Op een
-USB-stick:
-
-```bash
-dd if=/root/werdens-os/live-image-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
-
-Of uitproberen in Proxmox als VM:
-
-```bash
-qm create 900 --name werdens-os-test --memory 4096 --cores 2 --net0 virtio,bridge=vmbr0
-qm importdisk 900 /root/werdens-os/live-image-amd64.hybrid.iso local-lvm
 ```
 
 ### Knoppen
@@ -42,63 +50,70 @@ qm importdisk 900 /root/werdens-os/live-image-amd64.hybrid.iso local-lvm
 | `CTID=150` | eerste vrije vanaf 130 | Als je een vast ID wilt. |
 | `ISO_MAP=/srv/iso` | `/root` | Waar de ISO op de host moet komen. |
 
-## Wat er op de ISO staat
+## Op een USB-stick of in een VM
 
-- **KDE Plasma** (`kde-plasma-desktop`, `kde-standard`, SDDM) — zoals afgesproken.
-- **De vijf Werdens Media-apps**, uit eigen `.deb`-pakketten:
-  Werdens Kantoor (hub), Werdens Tekst, Werdens Reken, Werdens Presentatie,
-  Werdens PDF.
-- **LibreOffice + Nederlandse taalsteun** als vangnet, tot de Werdens-apps uit
-  alpha zijn.
-- **Calamares** als installer, met het Werdens Media-merk.
-- **Eigen huisstijl**: achtergrond, `PRETTY_NAME="Werdens OS (op Debian GNU/Linux)"`,
-  eigen SDDM-achtergrond.
+```bash
+# USB-stick
+dd if=live-image-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync
 
-## Hoe het werkt
+# uitproberen in Proxmox
+qm create 900 --name werdens-os-test --memory 4096 --cores 2 --net0 virtio,bridge=vmbr0
+qm importdisk 900 live-image-amd64.hybrid.iso local-lvm
+```
 
-1. `werdens-os.sh` (op de host) maakt een **privileged** Debian 13-container.
-   Privileged omdat `live-build` in de container moet kunnen mounten en chrooten;
-   dat lukt niet in een unprivileged container.
-2. `guest-build.sh` wordt door de host de container in geduwd (`pct push`) en daar
-   gestart — een verse Debian-container heeft nog geen `curl`. Het script
-   installeert `live-build`, `debootstrap`, `xorriso`, `squashfs-tools` en Rust,
-   haalt de vijf repo's op, en bouwt.
-3. De `.deb`'s komen uit `build/build-debs-sequential.sh`: één app tegelijk,
-   met opruimen tussendoor, zodat het ook op een krappe schijf past.
-4. `build/build-iso.sh` zet de `.deb`'s in de chroot, laat een hook ze
-   installeren, en rolt de hybride ISO.
-5. De host haalt de ISO er met `pct pull` uit.
+De ISO is hybride: hij start zowel met BIOS als met UEFI.
+
+## Wat er op staat
+
+- **KDE Plasma** — `kde-plasma-desktop`, `kde-standard`, SDDM, Dolphin, Konsole,
+  Kate, Ark, Spectacle, Systemsettings.
+- **De vijf Werdens Media-apps**, uit eigen `.deb`-pakketten.
+- **LibreOffice** met Nederlandse taalsteun als vangnet.
+- **Calamares** als installer, met het Werdens-merk.
+- **Eigen huisstijl** — opstartscherm, menutitel, achtergrond,
+  `PRETTY_NAME="Werdens OS (op Debian GNU/Linux)"`, SDDM-achtergrond.
+
+## Schermafbeeldingen
+
+| Opstartmenu | Bureaublad |
+|---|---|
+| ![Opstartmenu](docs/boot-menu.png) | ![Bureaublad](docs/desktop.png) |
+
+De achtergrond die er standaard op staat:
+
+![Achtergrond](docs/werdens-os.png)
 
 ## Repo-indeling
 
 ```
-werdens-os.sh          host: container maken, bouwen, ISO eruit halen
-guest-build.sh         container: repo's halen, .deb's bouwen, ISO rollen
+werdens-os.sh              host: container maken, bouwen, ISO eruit halen
+guest-build.sh             container: repo's halen, .deb's bouwen, ISO rollen
+.github/workflows/
+  debs.yml                 de vijf .deb-pakketten bouwen (artifact)
+  iso.yml                  de ISO rollen van die .deb's (artifact)
 build/
-  README.md            de bouwkit in detail
-  build-debs.sh        .deb's bouwen (nfpm als het er is, anders dpkg-deb)
-  build-debs-sequential.sh   idem, één voor één, met opruimen
-  make-deb.sh          de dpkg-deb-route
-  build-iso.sh         lb config + lb build
-  auto/config          de live-build-opties
-  config/              pakketlijst, hooks, Calamares-merk, achtergrond
-  make-wallpaper.py    maakt de achtergrond
+  README.md                de bouwkit in detail
+  build-debs-sequential.sh .deb's, één app tegelijk, met opruimen tussendoor
+  build-iso.sh             lb config + lb build
+  auto/config              de live-build-opties
+  make-splash.py           het opstartscherm
+  make-wallpaper.py        de achtergrond
+  config/                  pakketlijst, hooks, archieflijsten, Calamares-merk
+docs/                      de afbeeldingen hierboven
 ```
 
 ## Eerlijk over de status
 
-- **Deze kit is nog nooit van begin tot eind gedraaid.** De Hermes-agent kon het
-  niet: geen root en te weinig schijf. Reken op één of twee rondjes voordat alles
-  klopt, met name Calamares (de modulevolgorde komt uit
-  `calamares-settings-debian`) en de SDDM-themanaam.
 - **De Werdens Media-apps zijn alpha.** Daarom staat LibreOffice er standaard naast.
-- **De apps zijn niet ondertekend.** Geen Windows- of macOS-signing; op Linux
-  maakt dat niet uit.
-- **De ISO is ~1,4 GB** en de build duurt 1 tot 3 uur, afhankelijk van de host.
+- **De ISO is nog niet op echte hardware getest.** Hij start wel op in QEMU, en de
+  opstartschermen en de desktop zijn nagerekend.
+- **De apps zijn niet ondertekend.** Op Linux maakt dat niet uit.
+- **De ISO is ~3 GB** en de volledige bouw duurt 1 tot 2 uur, waarvan het
+  compileren van de vijf Rust-apps het leeuwendeel is.
 
 ## Herkomst
 
 De vijf apps zijn forks van de ArtCraft-suite (Apache-2.0) met een eigen naam,
-huisstijl en catalogus. Elke repo heeft een `ATTRIBUTION.md` met de volledige
+huisstijl en catalogus. Elke app-repo heeft een `ATTRIBUTION.md` met de volledige
 herkomst. De eigen huisstijl is van Werdens Media; de rest van de code en assets
 blijft onder de licentie van de oorspronkelijke makers.

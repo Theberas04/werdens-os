@@ -140,7 +140,8 @@ def main() -> None:
         with log.open("wb") as logfile:
             proc = subprocess.Popen([
                 qemu,
-                "-machine", "q35,accel=tcg,thread=multi",
+                "-machine", "q35",
+                "-accel", "tcg,thread=multi",
                 "-cpu", "max",
                 "-smp", "4",
                 "-m", "4096",

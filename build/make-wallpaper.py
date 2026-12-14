@@ -112,6 +112,19 @@ def main() -> None:
     image.convert("RGB").save(OUT, "PNG")
     print(f"achtergrond: {OUT.relative_to(HERE)} ({width}x{height})")
 
+    # Een schone variant zonder de naam eronder, voor het bureaublad zelf. De
+    # versie met de naam is mooi voor het inlogscherm en het opstartmenu — daar
+    # vertelt de naam iets — maar op een bureaublad waar je de hele dag naar
+    # kijkt is grote tekst in het midden alleen maar in de weg.
+    schoon = OUT.with_name("wallpaper-schoon.png")
+    vlak = gradient(width, height)
+    tekenaar = ImageDraw.Draw(vlak, "RGBA")
+    if vormen:
+        grootte = int(min(width, height) * 0.22)
+        teken_merk(tekenaar, vormen, (width - grootte) / 2, (height - grootte) / 2, grootte)
+    vlak.convert("RGB").save(schoon, "PNG")
+    print(f"achtergrond (schoon): {schoon.relative_to(HERE)}")
+
     # Dezelfde achtergrond achter het opstartmenu van het geïnstalleerde systeem.
     # /etc/default/grub verwijst naar dit bestand via GRUB_BACKGROUND.
     grub_achtergrond = (HERE / "config" / "includes.chroot" / "boot" / "grub"
@@ -171,6 +184,59 @@ def main() -> None:
             print(f"beeldmerk (svg): {doel.relative_to(HERE)}")
     else:
         print("beeldmerk overgeslagen: geen polygonen gevonden")
+
+    # Dezelfde achtergrond nog een keer als thema-achtergrond van GRUB. Het
+    # thema-bestand verwijst met een relatieve naam naar dit bestand.
+    grub_thema = (HERE / "config" / "includes.chroot" / "boot" / "grub"
+                  / "themes" / "werdens" / "achtergrond.png")
+    grub_thema.parent.mkdir(parents=True, exist_ok=True)
+    image.convert("RGB").save(grub_thema, "PNG")
+    print(f"achtergrond (grub-thema): {grub_thema.relative_to(HERE)}")
+
+    # Een echt achtergrondpakket. KDE's achtergrondkiezer leest de map
+    # /usr/share/wallpapers/<naam>/ met een metadata.json en de plaatjes onder
+    # contents/images/. Zonder dit pakket staat onze achtergrond nergens in de
+    # kiezer en kan de gebruiker hem zelf niet terugzetten als hij hem kwijt is.
+    import json
+
+    def maak_achtergrond(breedte: int, hoogte: int, met_tekst: bool) -> Image.Image:
+        vlak = gradient(breedte, hoogte)
+        tekenaar = ImageDraw.Draw(vlak, "RGBA")
+        if vormen:
+            grootte = int(min(breedte, hoogte) * (0.20 if met_tekst else 0.26))
+            teken_merk(tekenaar, vormen,
+                       (breedte - grootte) / 2,
+                       (hoogte - grootte) / 2 - (0 if not met_tekst else hoogte * 0.06),
+                       grootte)
+        return vlak
+
+    pakket = (HERE / "config" / "includes.chroot" / "usr" / "share"
+              / "wallpapers" / "WerdensOS")
+    (pakket / "contents" / "images").mkdir(parents=True, exist_ok=True)
+    (pakket / "metadata.json").write_text(
+        json.dumps(
+            {
+                "KPlugin": {
+                    "Authors": [{"Name": "Werdens Media"}],
+                    "Id": "WerdensOS",
+                    "License": "All rights reserved",
+                    "Name": "Werdens OS",
+                    "Version": "1.0",
+                },
+                "X-KDE-Categories": "Werdens",
+            },
+            indent=4,
+            ensure_ascii=False,
+        ) + "\n",
+        encoding="utf-8",
+    )
+    for breedte, hoogte in ((1920, 1080), (2560, 1440), (3840, 2160)):
+        maak_achtergrond(breedte, hoogte, False).convert("RGB").save(
+            pakket / "contents" / "images" / f"{breedte}x{hoogte}.png", "PNG")
+    maak_achtergrond(1920, 1080, False).convert("RGB").save(
+        pakket / "contents" / "screenshot.png", "PNG")
+    print(f"achtergrondpakket: {pakket.relative_to(HERE)} "
+          f"(1920x1080, 2560x1440, 3840x2160)")
 
     # Calamares' merk gebruikt hetzelfde beeldmerk als de hub.
     logo_src = Path("/home/hermes/werdens-kantoor/assets/app-icon/werdenskantoor-1024.png")

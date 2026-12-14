@@ -1,0 +1,17 @@
+# Werdens OS — dit bestand is hetzelfde als dat van het programma zelf,
+# met één wijziging: de categorie Werdens is toegevoegd zodat het onder
+# het eigen menu-item staat in plaats van tussen Office.
+[Desktop Entry]
+Type=Application
+Name=Werdens PDF
+GenericName=PDF Editor
+Comment=Read, organize, combine, split and secure PDFs
+Exec=werdenspdf %U
+TryExec=werdenspdf
+Icon=nl.werdensmedia.werdenspdf
+Terminal=false
+StartupNotify=true
+StartupWMClass=nl.werdensmedia.werdenspdf
+Categories=Werdens;Office;Viewer;
+Keywords=pdf;viewer;editor;annotate;sign;forms;merge;split;
+MimeType=application/pdf;

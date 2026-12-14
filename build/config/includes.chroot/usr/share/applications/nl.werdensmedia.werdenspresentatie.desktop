@@ -1,0 +1,17 @@
+# Werdens OS — dit bestand is hetzelfde als dat van het programma zelf,
+# met één wijziging: de categorie Werdens is toegevoegd zodat het onder
+# het eigen menu-item staat in plaats van tussen Office.
+[Desktop Entry]
+Type=Application
+Name=Werdens Presentatie
+GenericName=Presentation
+Comment=Create and present slide decks
+Exec=werdenspresentatie %F
+TryExec=werdenspresentatie
+Icon=nl.werdensmedia.werdenspresentatie
+Terminal=false
+StartupNotify=true
+StartupWMClass=nl.werdensmedia.werdenspresentatie
+Categories=Werdens;Office;Presentation;
+MimeType=application/x-werdenspresentatie;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.ms-powerpoint;
+Keywords=presentation;slides;slide show;deck;pptx;keynote;powerpoint;

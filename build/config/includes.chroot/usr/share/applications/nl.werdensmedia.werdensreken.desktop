@@ -1,0 +1,17 @@
+# Werdens OS — dit bestand is hetzelfde als dat van het programma zelf,
+# met één wijziging: de categorie Werdens is toegevoegd zodat het onder
+# het eigen menu-item staat in plaats van tussen Office.
+[Desktop Entry]
+Type=Application
+Name=Werdens Reken
+GenericName=Spreadsheet
+Comment=Calculate, analyse and chart data in workbooks
+Exec=werdensreken %F
+TryExec=werdensreken
+Icon=nl.werdensmedia.werdensreken
+Terminal=false
+StartupNotify=true
+StartupWMClass=nl.werdensmedia.werdensreken
+Categories=Werdens;Office;Spreadsheet;
+MimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.ms-excel.sheet.binary.macroEnabled.12;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;
+Keywords=spreadsheet;workbook;sheet;table;formula;chart;pivot;xlsx;xlsb;ods;csv;tsv;excel;

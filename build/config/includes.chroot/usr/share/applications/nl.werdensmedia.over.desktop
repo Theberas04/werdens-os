@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Over Werdens OS
+Name[en]=About Werdens OS
+GenericName=Systeeminformatie
+Comment=Versie, kernel en uitgever van dit systeem
+Exec=werdens-over
+Icon=werdens
+Terminal=false
+Categories=Qt;System;Settings;
+Keywords=over;about;versie;version;informatie;werdens;

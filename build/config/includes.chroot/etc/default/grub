@@ -14,5 +14,7 @@ GRUB_DISTRIBUTOR="Werdens OS"
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 GRUB_CMDLINE_LINUX=""
 GRUB_BACKGROUND="/boot/grub/werdens-achtergrond.png"
+# Het volledige thema: titel, gecentreerde keuzelijst en onze kleuren.
+GRUB_THEME="/boot/grub/themes/werdens/theme.txt"
 # De terminal van GRUB zelf, voor het geval het grafische scherm niet lukt.
 GRUB_TERMINAL=console

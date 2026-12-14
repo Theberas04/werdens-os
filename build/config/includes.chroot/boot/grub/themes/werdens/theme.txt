@@ -1,0 +1,56 @@
+# Werdens OS — het opstartmenu van het geïnstalleerde systeem.
+#
+# Dit is het scherm dat je ziet voordat het systeem opstart. Het is opgebouwd uit
+# wat GRUB zelf al meelevert (het lettertype uit /usr/share/grub/unicode.pf2) en
+# onze eigen achtergrond, zodat er niets extra's geïnstalleerd hoeft te worden en
+# er ook niets kan ontbreken.
+#
+# De kleuren komen uit de huisstijl: dezelfde accentkleur die Plasma gebruikt
+# voor knoppen en selecties, en hetzelfde donkere vlak als het donkere thema.
+#
+# Staat er iets in dit bestand dat GRUB niet begrijpt, dan valt GRUB terug op een
+# leesbaar tekstmenu met onze achtergrond erachter — het systeem start dan nog
+# steeds. Er is dus geen scenario waarin dit bestand het opstarten onmogelijk
+# maakt.
+
+title-text: "Werdens OS"
+desktop-image: "achtergrond.png"
+desktop-color: "#161a24"
+terminal-font: "Unifont Regular 16"
+
+# De titel boven het menu.
++ label {
+    top = 12%
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#41dbe9"
+    font = "Unifont Regular 16"
+    text = "Werdens OS"
+}
+
+# De keuzelijst, gecentreerd.
++ boot_menu {
+    left = 18%
+    top = 30%
+    width = 64%
+    height = 46%
+    item_font = "Unifont Regular 16"
+    item_color = "#e8ecf5"
+    selected_item_color = "#2e6bff"
+    item_height = 26
+    item_padding = 6
+    item_spacing = 8
+    scrollbar = false
+}
+
+# De regel onderaan, als rustpunt en om te laten zien waar dit vandaan komt.
++ label {
+    top = 89%
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#8c94a6"
+    font = "Unifont Regular 16"
+    text = "Werdens OS 1.0 — Werdens Media"
+}

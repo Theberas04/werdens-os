@@ -1,0 +1,16 @@
+# Werdens OS — dit bestand is hetzelfde als dat van het programma zelf,
+# met één wijziging: de categorie Werdens is toegevoegd zodat het onder
+# het eigen menu-item staat in plaats van tussen Office.
+[Desktop Entry]
+Type=Application
+Name=Werdens Kantoor
+GenericName=App Launcher
+Comment=Install, update and launch the Werdens Media-suite
+Exec=werdenskantoor
+TryExec=werdenskantoor
+Icon=nl.werdensmedia.werdenskantoor
+Terminal=false
+StartupNotify=true
+StartupWMClass=nl.werdensmedia.werdenskantoor
+Categories=Werdens;Utility;PackageManager;
+Keywords=werdensmedia;craft;launcher;installer;updater;photocraft;filmcraft;apps;

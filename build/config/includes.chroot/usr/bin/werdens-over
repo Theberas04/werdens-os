@@ -1,0 +1,47 @@
+#!/bin/sh
+# Werdens OS — het venster "Over Werdens OS".
+#
+# Toont dezelfde pagina als het welkomstscherm maar zonder de installatie-uitleg,
+# met de versie erbij. De versie wordt uit os-release gelezen en niet in de HTML
+# geschreven: anders staat de versie op twee plekken en lopen ze uit elkaar.
+set -e
+
+UITGAVE="$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-Werdens OS}")"
+KERNEL="$(uname -r)"
+BOUW="$(date -d "@$(stat -c %Y /etc/os-release 2>/dev/null || date +%s)" +%Y-%m-%d 2>/dev/null || printf '%s' '—')"
+
+# De pagina wordt ter plekke gemaakt zodat de versie altijd klopt.
+PAGINA="${XDG_RUNTIME_DIR:-/tmp}/werdens-over.html"
+cat >"$PAGINA" <<HTML
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Over Werdens OS</title>
+<style>
+  body { margin:0; font-family: Inter, "Noto Sans", sans-serif; color:#181c26;
+         background:#fff; display:flex; align-items:center; justify-content:center;
+         min-height:100vh; }
+  .kaart { max-width: 460px; padding: 2.5rem; text-align:center; }
+  .kop { background: linear-gradient(135deg,#41dbe9 0%,#2e6bff 55%,#3b3bf5 100%);
+         border-radius:16px; padding:2rem; margin-bottom:1.5rem; }
+  .kop img { width:74px; height:74px; }
+  h1 { margin:.75rem 0 0; font-size:1.4rem; color:#fff; font-weight:700; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:.45rem 1rem;
+       text-align:left; margin:0; font-size:.92rem; }
+  dt { color:#5c6478; }
+  dd { margin:0; font-weight:500; }
+  footer { margin-top:1.75rem; color:#5c6478; font-size:.82rem; }
+</style></head>
+<body><div class="kaart">
+  <div class="kop"><img src="file:///usr/share/werdens-os/mark.png" alt=""></div>
+  <dl>
+    <dt>Systeem</dt><dd>${UITGAVE}</dd>
+    <dt>Kernel</dt><dd>${KERNEL}</dd>
+    <dt>Uitgave</dt><dd>${BOUW}</dd>
+    <dt>Uitgever</dt><dd>Werdens Media</dd>
+  </dl>
+  <footer>Gebouwd op Debian GNU/Linux.<br>
+  Werdens OS is een eigen systeem op die basis, geen aangepaste Debian-ISO.</footer>
+</div></body></html>
+HTML
+
+exec xdg-open "$PAGINA" >/dev/null 2>&1 || true

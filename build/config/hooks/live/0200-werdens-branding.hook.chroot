@@ -30,8 +30,8 @@ fi
 
 # De live-gebruiker en de standaardachtergrond van Plasma.
 install -d /usr/share/wallpapers/WerdensOS/contents/images
-if [ -f /usr/share/werdens-os/wallpaper.png ]; then
-    cp /usr/share/werdens-os/wallpaper.png /usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png
+if [ -f /usr/share/werdens-os/wallpaper-schoon.png ]; then
+    cp /usr/share/werdens-os/wallpaper-schoon.png /usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png
 fi
 
 for skel in /etc/skel /home/*; do
@@ -60,10 +60,12 @@ done
 # bij een live-gebruiker niet, dus wijs de alternatieve zelf naar ons eigen
 # thema — dan klopt het ongeacht welk Debian-thema actief staat.
 install -d /usr/share/werdens-os/wallpaper/contents/images
-cp -f /usr/share/werdens-os/wallpaper.png \
+cp -f /usr/share/werdens-os/wallpaper-schoon.png \
       /usr/share/werdens-os/wallpaper/contents/images/1920x1080.png
 ln -sfn /usr/share/werdens-os/wallpaper /etc/alternatives/desktop-plasma5-wallpaper
-ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-background
+ln -sfn /usr/share/werdens-os/wallpaper-schoon.png /etc/alternatives/desktop-background
+# Het aanmeld- en vergrendelscherm houden de versie mét de naam: daar vertelt de
+# naam iets, en kijk je er niet de hele dag naar.
 ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-login-background
 ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-lockscreen
 
@@ -105,7 +107,7 @@ fi
 
 # Het welkomstscherm moet uitvoerbaar zijn; die bitjes blijven niet altijd staan
 # als bestanden via includes.chroot in de image komen.
-chmod 0755 /usr/bin/werdens-welkom 2>/dev/null || true
+chmod 0755 /usr/bin/werdens-welkom /usr/bin/werdens-over 2>/dev/null || true
 
 # KDE's eigen welkomstvenster uitzetten. Dat vertelt een generiek KDE-verhaal met
 # verwijzingen naar kde.org; wij hebben ons eigen welkomstscherm met dezelfde

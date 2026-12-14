@@ -1,0 +1,17 @@
+# Werdens OS — dit bestand is hetzelfde als dat van het programma zelf,
+# met één wijziging: de categorie Werdens is toegevoegd zodat het onder
+# het eigen menu-item staat in plaats van tussen Office.
+[Desktop Entry]
+Type=Application
+Name=Werdens Tekst
+GenericName=Word Processor
+Comment=Write and design documents; open and save Word files
+Exec=werdenstekst %F
+TryExec=werdenstekst
+Icon=nl.werdensmedia.werdenstekst
+Terminal=false
+StartupNotify=true
+StartupWMClass=nl.werdensmedia.werdenstekst
+Categories=Werdens;Office;WordProcessor;
+Keywords=word;processor;document;docx;writer;text;letter;report;
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.template.macroEnabled.12;application/msword;application/msword-template;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;text/markdown;text/x-tex;text/html;

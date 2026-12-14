@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Werdens Media"
+            }
+        ],
+        "Id": "WerdensOS",
+        "License": "All rights reserved",
+        "Name": "Werdens OS",
+        "Version": "1.0"
+    },
+    "X-KDE-Categories": "Werdens"
+}

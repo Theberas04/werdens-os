@@ -123,4 +123,23 @@ command -v update-desktop-database >/dev/null 2>&1 && \
 command -v gtk-update-icon-cache >/dev/null 2>&1 && \
     gtk-update-icon-cache -qtf /usr/share/icons/werdens >/dev/null 2>&1 || true
 
+# De vijf Werdens-programma's in de eigen categorie zetten.
+#
+# Dit moet hier en niet via includes.chroot: de .deb-bestanden van de apps worden
+# door 0100-werdens-apps.hook.chroot geïnstalleerd, en dat gebeurt ná het
+# overzetten van includes.chroot. Een bestand in includes.chroot wordt dus
+# overschreven door het origineel uit het pakket — daarom staat de categorie hier.
+#
+# Het menu-item "Werdens" zelf staat in /etc/xdg/menus/plasma-applications.menu
+# en zoekt op deze categorie; zonder deze regel blijft dat menu leeg en staan de
+# programma's gewoon onder Office.
+for app in werdenskantoor werdenstekst werdensreken werdenspresentatie werdenspdf; do
+    bestand="/usr/share/applications/nl.werdensmedia.${app}.desktop"
+    [ -f "$bestand" ] || continue
+    if ! grep -q '^Categories=Werdens;' "$bestand"; then
+        sed -i 's|^Categories=\(.*\)$|Categories=Werdens;\1|' "$bestand"
+        echo "Werdens OS: categorie toegevoegd aan ${app}"
+    fi
+done
+
 echo "Werdens OS: branding klaar"

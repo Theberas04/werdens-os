@@ -26,12 +26,15 @@ SingleClick=false
 [General]
 BrowserApplication=firefox-esr.desktop
 EOF
-    cat >"$skel/.config/plasma-org.kde.plasma.desktop-appletsrc" <<'EOF'
-[Containments][1][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/WerdensOS/contents/images/1920x1080.png
-EOF
     chown -R 1000:1000 "$skel/.config" 2>/dev/null || true
 done
+
+# GEEN plasma-org.kde.plasma.desktop-appletsrc in /etc/skel zetten. Dat bestand
+# bevat normaal de complete containments-boom van Plasma; een fragment met
+# alleen een [Containments][1][Wallpaper]-sectie laat de desktopsessie omvallen,
+# waarna SDDM terugvalt op het inlogscherm en de autologin nooit doorkomt. De
+# achtergrond wordt daarom uitsluitend via de desktop-base-alternatives gezet,
+# hieronder.
 
 # De standaardachtergrond komt niet uit /etc/skel maar uit desktop-base: Plasma
 # volgt /etc/alternatives/desktop-plasma5-wallpaper, en dat is een symlink naar

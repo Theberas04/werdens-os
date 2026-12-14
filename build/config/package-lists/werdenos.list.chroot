@@ -57,7 +57,13 @@ xdg-desktop-portal
 espeak-ng
 
 ## Basis.
-firefox-esr
+# Chromium in plaats van Firefox als standaardbrowser. Let op het verschil:
+# Chromium is de vrije versie uit Debian, Google Chrome is de gesloten versie van
+# Google. Chrome mag niet in een ISO meegeleverd worden — de licentie verbiedt
+# herverdeling — Chromium wel. Ze delen dezelfde engine, dus elke site die in
+# Chrome werkt, werkt hier ook.
+chromium
+chromium-l10n
 thunderbird
 vlc
 gwenview

@@ -142,4 +142,18 @@ for app in werdenskantoor werdenstekst werdensreken werdenspresentatie werdenspd
     fi
 done
 
+# Chromium als systeembrowser instellen.
+#
+# Plasma's eigen instelling (BrowserApplication in kdeglobals) regelt wat KDE
+# opent. Programma's die niet van KDE zijn — en de opdrachtregel — kijken naar de
+# alternatieven van Debian. Zonder deze regel kan het gebeuren dat een link
+# vanuit een niet-KDE-programma alsnog Firefox opstart, die er niet meer is.
+if [ -x /usr/bin/chromium ]; then
+    for alt in x-www-browser www-browser; do
+        update-alternatives --install "/usr/bin/$alt" "$alt" /usr/bin/chromium 40 \
+            >/dev/null 2>&1 || true
+        update-alternatives --set "$alt" /usr/bin/chromium >/dev/null 2>&1 || true
+    done
+fi
+
 echo "Werdens OS: branding klaar"

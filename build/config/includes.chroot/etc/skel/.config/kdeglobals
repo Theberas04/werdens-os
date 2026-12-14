@@ -16,7 +16,7 @@ SingleClick=false
 [General]
 ColorScheme=WerdensOS
 Name=Werdens OS
-BrowserApplication=firefox-esr.desktop
+BrowserApplication=chromium.desktop
 font=Inter,10,-1,5,50,0,0,0,0,0
 fixed=Hack,10,-1,5,50,0,0,0,0,0
 menuFont=Inter,10,-1,5,50,0,0,0,0,0

@@ -33,15 +33,18 @@ EOF
     chown -R 1000:1000 "$skel/.config" 2>/dev/null || true
 done
 
-# Het config-bestand hierboven is niet genoeg: in de praktijk laat Plasma 6 bij
-# een live-gebruiker de standaardachtergrond van het thema zien. Vervang daarom
-# de standaardafbeelding zelf — dan klopt het ongeacht welke config wint.
-for thema in /usr/share/wallpapers/DebianTheme /usr/share/wallpapers/Debian \
-             /usr/share/wallpapers/Next /usr/share/wallpapers/Flow; do
-    [ -d "$thema" ] || continue
-    find "$thema" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) \
-        -exec cp -f /usr/share/werdens-os/wallpaper.png {} \; 2>/dev/null || true
-done
+# De standaardachtergrond komt niet uit /etc/skel maar uit desktop-base: Plasma
+# volgt /etc/alternatives/desktop-plasma5-wallpaper, en dat is een symlink naar
+# de map wallpaper/ van het actieve Debian-thema. Een config in /etc/skel pakt
+# bij een live-gebruiker niet, dus wijs de alternatieve zelf naar ons eigen
+# thema — dan klopt het ongeacht welk Debian-thema actief staat.
+install -d /usr/share/werdens-os/wallpaper/contents/images
+cp -f /usr/share/werdens-os/wallpaper.png \
+      /usr/share/werdens-os/wallpaper/contents/images/1920x1080.png
+ln -sfn /usr/share/werdens-os/wallpaper /etc/alternatives/desktop-plasma5-wallpaper
+ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-background
+ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-login-background
+ln -sfn /usr/share/werdens-os/wallpaper.png /etc/alternatives/desktop-lockscreen
 
 # De snelkoppeling naar de installer heet op de Debian-ISO "Install Debian".
 for icoon in /etc/skel/Desktop/*install*.desktop /etc/skel/Desktop/*calamares*.desktop \

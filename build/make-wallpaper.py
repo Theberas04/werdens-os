@@ -34,14 +34,50 @@ def gradient(width: int, height: int) -> Image.Image:
     return Image.fromarray(np.concatenate([pixels, alpha], axis=-1).astype(np.uint8), mode="RGBA")
 
 
+def beeldmerk(pad: Path) -> list[list[tuple[float, float]]]:
+    """Leest de polygonen uit het beeldmerk-SVG.
+
+    Het merk bestaat uit vier <polygon>-elementen met een points-lijst. Dat is
+    eenvoudig genoeg om zelf te ontleden — een SVG-rasterizer is hier niet nodig
+    en die is op deze machine ook niet aanwezig.
+    """
+    import re
+
+    tekst = pad.read_text()
+    vormen = []
+    for punten in re.findall(r'points="([^"]+)"', tekst):
+        paar = []
+        for deel in punten.split():
+            x, y = deel.split(",")
+            paar.append((float(x), float(y)))
+        if len(paar) >= 3:
+            vormen.append(paar)
+    return vormen
+
+
+def teken_merk(draw: ImageDraw.ImageDraw, vormen, x: float, y: float, grootte: float,
+               kleur=(255, 255, 255, 235)) -> None:
+    """Tekent het beeldmerk geschaald naar `grootte`, met de linkerbovenhoek op (x, y)."""
+    for vorm in vormen:
+        draw.polygon([(x + px * grootte / 512.0, y + py * grootte / 512.0)
+                      for px, py in vorm], fill=kleur)
+
+
 def main() -> None:
     width = int(sys.argv[1]) if len(sys.argv) > 1 else 1920
     height = int(sys.argv[2]) if len(sys.argv) > 2 else 1080
 
     image = gradient(width, height).convert("RGBA")
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    # Het eigen beeldmerk, boven de naam. Werdens Media's mark, niet het
+    # app-pictogram: dit is de huisstijl van het systeem zelf.
+    merk_pad = Path("/home/hermes/werdens-kantoor/docs/brand/werdensmedia-mark.svg")
+    vormen = beeldmerk(merk_pad) if merk_pad.exists() else []
+    if not vormen:
+        print(f"let op: {merk_pad} niet gevonden of zonder polygonen — achtergrond zonder merk")
 
     if FONT.exists():
-        draw = ImageDraw.Draw(image)
         title = "Werdens OS"
         sub = "Werdens Media"
         title_size = height // 9
@@ -49,15 +85,22 @@ def main() -> None:
         title_font = ImageFont.truetype(str(FONT), title_size)
         sub_font = ImageFont.truetype(str(FONT), sub_size)
 
-        # Beide regels als één blok, met een vaste tussenruimte, gecentreerd.
         tl, tt, tr, tb = title_font.getbbox(title)
         sl, st, sr, sb = sub_font.getbbox(sub)
         title_h, sub_h = tb - tt, sb - st
-        gap = title_size // 2
-        block_h = title_h + gap + sub_h
-        top_y = (height - block_h) / 2
 
-        draw.text(((width - (tr - tl)) / 2 - tl, top_y - tt), title, font=title_font, fill=(255, 255, 255, 240))
+        merk_grootte = height // 4.5
+        gap = title_size // 2
+        gap_merk = title_size // 2.2
+        blok_h = (merk_grootte if vormen else 0) + (gap_merk if vormen else 0) + title_h + gap + sub_h
+        top_y = (height - blok_h) / 2
+
+        if vormen:
+            teken_merk(draw, vormen, (width - merk_grootte) / 2, top_y, merk_grootte)
+            top_y += merk_grootte + gap_merk
+
+        draw.text(((width - (tr - tl)) / 2 - tl, top_y - tt), title, font=title_font,
+                  fill=(255, 255, 255, 240))
         draw.text(
             ((width - (sr - sl)) / 2 - sl, top_y + title_h + gap - st),
             sub,

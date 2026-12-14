@@ -1,0 +1,37 @@
+[Default Applications]
+application/msword=nl.werdensmedia.werdenstekst.desktop
+application/msword-template=nl.werdensmedia.werdenstekst.desktop
+application/rtf=nl.werdensmedia.werdenstekst.desktop
+application/vnd.ms-word.document.macroEnabled.12=nl.werdensmedia.werdenstekst.desktop
+application/vnd.ms-word.template.macroEnabled.12=nl.werdensmedia.werdenstekst.desktop
+application/vnd.oasis.opendocument.text=nl.werdensmedia.werdenstekst.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=nl.werdensmedia.werdenstekst.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.template=nl.werdensmedia.werdenstekst.desktop
+application/vnd.ms-excel.sheet.macroEnabled.12=nl.werdensmedia.werdensreken.desktop
+application/vnd.ms-excel.sheet.binary.macroEnabled.12=nl.werdensmedia.werdensreken.desktop
+application/vnd.oasis.opendocument.spreadsheet=nl.werdensmedia.werdensreken.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=nl.werdensmedia.werdensreken.desktop
+application/vnd.ms-powerpoint=nl.werdensmedia.werdenspresentatie.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=nl.werdensmedia.werdenspresentatie.desktop
+application/vnd.openxmlformats-officedocument.presentationml.slideshow=nl.werdensmedia.werdenspresentatie.desktop
+application/vnd.openxmlformats-officedocument.presentationml.template=nl.werdensmedia.werdenspresentatie.desktop
+application/pdf=nl.werdensmedia.werdenspdf.desktop
+
+[Added Associations]
+application/msword=nl.werdensmedia.werdenstekst.desktop;
+application/msword-template=nl.werdensmedia.werdenstekst.desktop;
+application/rtf=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.ms-word.document.macroEnabled.12=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.ms-word.template.macroEnabled.12=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.oasis.opendocument.text=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.template=nl.werdensmedia.werdenstekst.desktop;
+application/vnd.ms-excel.sheet.macroEnabled.12=nl.werdensmedia.werdensreken.desktop;
+application/vnd.ms-excel.sheet.binary.macroEnabled.12=nl.werdensmedia.werdensreken.desktop;
+application/vnd.oasis.opendocument.spreadsheet=nl.werdensmedia.werdensreken.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=nl.werdensmedia.werdensreken.desktop;
+application/vnd.ms-powerpoint=nl.werdensmedia.werdenspresentatie.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.presentation=nl.werdensmedia.werdenspresentatie.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.slideshow=nl.werdensmedia.werdenspresentatie.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.template=nl.werdensmedia.werdenspresentatie.desktop;
+application/pdf=nl.werdensmedia.werdenspdf.desktop;

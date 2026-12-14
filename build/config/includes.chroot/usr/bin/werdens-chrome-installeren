@@ -1,0 +1,53 @@
+#!/bin/sh
+# Werdens OS — Google Chrome installeren.
+#
+# Chrome zit niet in de ISO en kan daar ook niet in: de licentie van Google
+# verbiedt herverdeling. Daarom haalt dit script het pakket bij Google zelf op,
+# op het moment dat de gebruiker erom vraagt. Dat is de enige manier die mag, en
+# het is ook de reden dat het een aparte handeling is en niet iets wat op de
+# achtergrond gebeurt.
+#
+# Chromium staat er al en blijft staan. Dat is de browser die altijd werkt, ook
+# zonder internet, en Chrome kan er gewoon naast.
+set -e
+
+URL="https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+WERKMAP="$(mktemp -d)"
+trap 'rm -rf "$WERKMAP"' EXIT
+
+zeg() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+
+if [ -x /usr/bin/google-chrome ] || [ -x /opt/google/chrome/google-chrome ]; then
+    zeg "Google Chrome is al geïnstalleerd."
+else
+    zeg "Google Chrome wordt opgehaald bij Google…"
+    if ! wget -q --show-progress -O "$WERKMAP/chrome.deb" "$URL"; then
+        zeg "Ophalen mislukt."
+        echo "Controleer of deze computer internet heeft en probeer het opnieuw."
+        exit 1
+    fi
+
+    zeg "Installeren…"
+    # sudo werkt in de live-sessie zonder wachtwoord (live-config zet dat zo op)
+    # en op een geïnstalleerd systeem met het wachtwoord dat de gebruiker zelf
+    # heeft gekozen.
+    sudo apt-get install -y "$WERKMAP/chrome.deb"
+fi
+
+zeg "Chrome als standaardbrowser instellen…"
+# Voor KDE.
+kwriteconfig6 --file kdeglobals --group General \
+    --key BrowserApplication google-chrome.desktop 2>/dev/null || true
+# Voor alles wat niet van KDE is, en voor de opdrachtregel.
+if [ -x /usr/bin/google-chrome ]; then
+    sudo update-alternatives --install /usr/bin/x-www-browser x-www-browser \
+        /usr/bin/google-chrome 50 >/dev/null 2>&1 || true
+    sudo update-alternatives --set x-www-browser /usr/bin/google-chrome \
+        >/dev/null 2>&1 || true
+fi
+command -v xdg-settings >/dev/null 2>&1 && \
+    xdg-settings set default-web-browser google-chrome.desktop >/dev/null 2>&1 || true
+
+zeg "Klaar."
+echo "Chrome staat in het menu en is nu de standaardbrowser."
+echo "Chromium blijft ook staan, voor het geval je die liever gebruikt."

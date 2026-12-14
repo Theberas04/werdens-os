@@ -46,6 +46,7 @@ menu.writeConfig("favorites", [
     "applications:nl.werdensmedia.werdenspresentatie.desktop",
     "applications:nl.werdensmedia.werdenspdf.desktop",
     "applications:calamares-install-debian.desktop",
+    "applications:nl.werdensmedia.chrome-installeren.desktop",
     "applications:systemsettings.desktop",
 ].join(","))
 

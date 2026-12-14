@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Google Chrome installeren
+Name[en]=Install Google Chrome
+GenericName=Webbrowser
+Comment=Haalt Google Chrome op bij Google en zet het als standaardbrowser
+Exec=konsole --hold -e /usr/bin/werdens-chrome-installeren
+Icon=internet-web-browser
+Terminal=false
+Categories=Werdens;Network;WebBrowser;
+Keywords=chrome;google;browser;installeren;internet;

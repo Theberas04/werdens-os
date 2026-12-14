@@ -33,6 +33,25 @@ EOF
     chown -R 1000:1000 "$skel/.config" 2>/dev/null || true
 done
 
+# Het config-bestand hierboven is niet genoeg: in de praktijk laat Plasma 6 bij
+# een live-gebruiker de standaardachtergrond van het thema zien. Vervang daarom
+# de standaardafbeelding zelf — dan klopt het ongeacht welke config wint.
+for thema in /usr/share/wallpapers/DebianTheme /usr/share/wallpapers/Debian \
+             /usr/share/wallpapers/Next /usr/share/wallpapers/Flow; do
+    [ -d "$thema" ] || continue
+    find "$thema" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) \
+        -exec cp -f /usr/share/werdens-os/wallpaper.png {} \; 2>/dev/null || true
+done
+
+# De snelkoppeling naar de installer heet op de Debian-ISO "Install Debian".
+for icoon in /etc/skel/Desktop/*install*.desktop /etc/skel/Desktop/*calamares*.desktop \
+             /home/*/Desktop/*install*.desktop /home/*/Desktop/*calamares*.desktop \
+             /usr/share/applications/*calamares*.desktop; do
+    [ -f "$icoon" ] || continue
+    sed -i -e 's|^Name=.*|Name=Werdens OS installeren|' \
+           -e 's|^Name\[nl\]=.*|Name[nl]=Werdens OS installeren|' "$icoon" || true
+done
+
 # Calamares: ons eigen merk als standaard.
 if [ -d /etc/calamares/branding/werdens ]; then
     sed -i 's|^branding:.*|branding: werdens|' /etc/calamares/settings.conf

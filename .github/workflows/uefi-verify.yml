@@ -1,0 +1,52 @@
+name: Verify Werdens OS ISO in UEFI
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Run-ID van de ISO-build met artifact werdens-os-iso"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    name: UEFI-desktoptest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bestaande ISO ophalen
+        uses: actions/download-artifact@v4
+        with:
+          name: werdens-os-iso
+          run-id: ${{ inputs.iso_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build
+
+      - name: ISO controleren
+        run: |
+          test -s build/live-image-amd64.hybrid.iso
+          test "$(stat -c %s build/live-image-amd64.hybrid.iso)" -gt 100000000
+          file build/live-image-amd64.hybrid.iso
+
+      - name: QEMU en UEFI-firmware installeren
+        run: sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+
+      - name: Live-ISO echt opstarten in een UEFI-VM
+        timeout-minutes: 18
+        run: python3 build/test-iso-uefi.py build/live-image-amd64.hybrid.iso build/uefi-screenshots
+
+      - name: UEFI-screenshots bewaren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: werdens-os-uefi-verified-screenshots
+          path: build/uefi-screenshots/
+          if-no-files-found: warn
+          retention-days: 30

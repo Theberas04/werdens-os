@@ -76,6 +76,51 @@ def ppm_to_png(source: Path, destination: Path) -> None:
     destination.write_bytes(png)
 
 
+def read_ppm_pixels(source: Path) -> tuple[int, int, bytes]:
+    data = source.read_bytes()
+    position = 0
+
+    def token() -> bytes:
+        nonlocal position
+        while position < len(data):
+            if data[position] in (32, 9, 13, 10):
+                position += 1
+            elif data[position] == 35:
+                end = data.find(bytes([10]), position)
+                position = len(data) if end < 0 else end + 1
+            else:
+                break
+        start = position
+        while position < len(data) and data[position] not in (32, 9, 13, 10, 35):
+            position += 1
+        return data[start:position]
+
+    magic, width_raw, height_raw, maximum_raw = (token(), token(), token(), token())
+    if magic != b"P6":
+        raise SystemExit(f"QEMU-screenshot is geen binair PPM-bestand: {source}")
+    width, height, maximum = int(width_raw), int(height_raw), int(maximum_raw)
+    if maximum != 255:
+        raise SystemExit(f"Onverwachte PPM-kleurdiepte: {maximum}")
+    if data[position:position + 2] == bytes([13, 10]):
+        position += 2
+    elif position < len(data) and data[position] in (32, 9, 13, 10):
+        position += 1
+    pixels = data[position:]
+    if len(pixels) != width * height * 3:
+        raise SystemExit(f"PPM-pixellengte klopt niet: {source}")
+    return width, height, pixels
+
+
+def frame_difference_ratio(first: Path, second: Path) -> float:
+    width, height, first_pixels = read_ppm_pixels(first)
+    other_width, other_height, second_pixels = read_ppm_pixels(second)
+    if (width, height) != (other_width, other_height):
+        raise SystemExit("QEMU-screenshots hebben verschillende afmetingen")
+    changed = sum(first_pixels[i:i + 3] != second_pixels[i:i + 3]
+                  for i in range(0, len(first_pixels), 3))
+    return changed / (width * height)
+
+
 def connect_monitor(path: Path, process: subprocess.Popen[bytes]) -> socket.socket:
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -106,6 +151,14 @@ def wait_for_live_desktop(process: subprocess.Popen[bytes], seconds: int) -> Non
             print(f"UEFI-live-desktop starten: {elapsed // 60} minuten", flush=True)
             last_notice = elapsed
         time.sleep(5)
+
+
+def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], seconds: int,
+                      boot_menu_delay: int = 12) -> None:
+    # GRUB waits at the default Werdens OS entry; explicitly start it before the boot wait.
+    time.sleep(boot_menu_delay)
+    command(monitor, "sendkey ret", 2)
+    wait_for_live_desktop(process, seconds)
 
 
 def main() -> None:
@@ -159,7 +212,7 @@ def main() -> None:
             ], stdout=logfile, stderr=subprocess.STDOUT)
             try:
                 monitor = connect_monitor(monitor_path, proc)
-                wait_for_live_desktop(proc, args.wait_seconds)
+                boot_live_desktop(monitor, proc, args.wait_seconds)
                 command(monitor, "sendkey shift", 2)
                 command(monitor, "sendkey shift", 2)
                 desktop_ppm = out / "werdens-os-desktop.ppm"
@@ -174,6 +227,11 @@ def main() -> None:
                 command(monitor, f"screendump {menu_ppm}", 3)
                 if not menu_ppm.is_file() or menu_ppm.stat().st_size < 100_000:
                     raise SystemExit("QEMU leverde geen bruikbare startmenuscreenshot")
+                change_ratio = frame_difference_ratio(desktop_ppm, menu_ppm)
+                if change_ratio < 0.01:
+                    raise SystemExit(
+                        f"Startmenu niet zichtbaar: screenshots verschillen slechts {change_ratio:.2%}"
+                    )
                 menu = out / "werdens-os-startmenu.png"
                 ppm_to_png(menu_ppm, menu)
                 menu_ppm.unlink()

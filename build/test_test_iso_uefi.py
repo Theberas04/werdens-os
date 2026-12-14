@@ -1,0 +1,40 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).with_name("test-iso-uefi.py")
+SPEC = importlib.util.spec_from_file_location("iso_uefi", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+
+class BootSequenceTests(unittest.TestCase):
+    def test_default_grub_entry_is_started_before_desktop_wait(self):
+        events = []
+        old_command = MODULE.command
+        old_wait = MODULE.wait_for_live_desktop
+        MODULE.command = lambda monitor, text, delay=1: events.append(("key", text))
+        MODULE.wait_for_live_desktop = lambda process, seconds: events.append(("wait", seconds))
+        try:
+            MODULE.boot_live_desktop(object(), object(), 17, boot_menu_delay=0)
+        finally:
+            MODULE.command = old_command
+            MODULE.wait_for_live_desktop = old_wait
+        self.assertEqual(events, [("key", "sendkey ret"), ("wait", 17)])
+
+    def test_frame_difference_ratio_counts_changed_pixels(self):
+        header = b"P6\n2 1\n255\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            first = Path(temporary) / "first.ppm"
+            second = Path(temporary) / "second.ppm"
+            first.write_bytes(header + bytes([0, 0, 0, 0, 0, 0]))
+            second.write_bytes(header + bytes([0, 0, 0, 255, 255, 255]))
+            self.assertEqual(MODULE.frame_difference_ratio(first, first), 0.0)
+            self.assertEqual(MODULE.frame_difference_ratio(first, second), 0.5)
+
+
+if __name__ == "__main__":
+    unittest.main()

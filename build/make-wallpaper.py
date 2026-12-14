@@ -182,6 +182,18 @@ def main() -> None:
             doel.parent.mkdir(parents=True, exist_ok=True)
             doel.write_text(svg, encoding="utf-8")
             print(f"beeldmerk (svg): {doel.relative_to(HERE)}")
+
+        # De symbolische variant. Plasma vraagt in het paneel om de symbolische
+        # versie van een pictogram — een monochroom plaatje dat Plasma zelf de
+        # kleur van de tekst geeft. Zonder deze bestanden valt het menu-icoon
+        # terug op dat van Breeze, en dan staat daar weer het KDE-symbool.
+        symbolisch = svg.replace('fill="#2e6bff"', 'fill="#000000"')
+        for naam in ("werdens", "werdens-os", "start-here-kde"):
+            doel = (HERE / "config" / "includes.chroot" / "usr" / "share" / "icons"
+                    / "werdens" / "scalable" / "places" / f"{naam}-symbolic.svg")
+            doel.parent.mkdir(parents=True, exist_ok=True)
+            doel.write_text(symbolisch, encoding="utf-8")
+            print(f"beeldmerk (symbolisch): {doel.relative_to(HERE)}")
     else:
         print("beeldmerk overgeslagen: geen polygonen gevonden")
 

@@ -37,13 +37,10 @@ fi
 for skel in /etc/skel /home/*; do
     [ -d "$skel" ] || continue
     install -d "$skel/.config"
-    cat >"$skel/.config/kdeglobals" <<'EOF'
-[KDE]
-SingleClick=false
-
-[General]
-BrowserApplication=firefox-esr.desktop
-EOF
+    # LET OP: hier wordt het bestand niet meer geschreven. Het staat kant-en-klaar
+    # in includes.chroot/etc/skel/.config/kdeglobals, en een blok hier overschrijft
+    # dat — waardoor het uiterlijk, de kleuren, het pictogramthema en de
+    # letterfamilie allemaal terugvielen op de standaardwaarden van Plasma.
     chown -R 1000:1000 "$skel/.config" 2>/dev/null || true
 done
 

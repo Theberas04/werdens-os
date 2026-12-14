@@ -17,6 +17,17 @@ fi
 mkdir -p "$VLAK"
 : >"$VLAAG"
 
+# Het uiterlijk toepassen. Dit moet hier gebeuren en niet alleen via
+# kdeglobals: Plasma leest de standaardwaarden van een uiterlijkpakket
+# (kleurenschema, pictogrammen, lettertype, paneelindeling, achtergrond) alleen
+# op het moment dat dat uiterlijk gekozen wordt. De pakketnaam in kdeglobals
+# zetten registreert alleen de keuze — het past niets toe. Zonder deze regel
+# start het systeem met het Breeze-uiterlijk, de standaardachtergrond en het
+# KDE-symbool in het menu.
+if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+    plasma-apply-lookandfeel -a org.werdens.os.desktop >/dev/null 2>&1 || true
+fi
+
 # xdg-open opent de standaardbrowser. Dat is bewust: een eigen venster zou een
 # eigen toolkit en honderden regels QML betekenen voor één pagina, en de browser
 # is er toch.

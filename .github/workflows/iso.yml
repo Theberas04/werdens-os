@@ -77,6 +77,9 @@ jobs:
           echo "$n pakket(ten) ontvangen"
           [ "$n" -gt 0 ] || { echo "geen .deb's ontvangen" >&2; exit 1; }
 
+      - name: Installer-desktopitem controleren
+        run: python3 build/test-installer-launcher.py
+
       - name: Bouwstenen installeren
         run: |
           sudo apt-get update

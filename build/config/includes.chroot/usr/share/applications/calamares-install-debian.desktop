@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
+Exec=calamares-install-debian
 Name=Werdens OS installeren
 Name[en]=Install Werdens OS
 GenericName=Installatieprogramma

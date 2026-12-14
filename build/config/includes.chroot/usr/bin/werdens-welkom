@@ -1,0 +1,23 @@
+#!/bin/sh
+# Werdens OS — het welkomstscherm bij de eerste start.
+#
+# Draait eenmalig vanuit autostart. Zodra het scherm getoond is, legt het een
+# vlaggetje neer: bij de volgende aanmelding blijft het weg. De gebruiker kan het
+# altijd opnieuw openen via het menu, want dat is iets anders dan opdringerig
+# zijn bij elke start.
+set -e
+
+VLAK="${XDG_STATE_HOME:-$HOME/.local/state}/werdens"
+VLAAG="$VLAK/welkomst-gezien"
+
+if [ -e "$VLAAG" ]; then
+    exit 0
+fi
+
+mkdir -p "$VLAK"
+: >"$VLAAG"
+
+# xdg-open opent de standaardbrowser. Dat is bewust: een eigen venster zou een
+# eigen toolkit en honderden regels QML betekenen voor één pagina, en de browser
+# is er toch.
+exec xdg-open /usr/share/werdens-os/welkom.html >/dev/null 2>&1 || true

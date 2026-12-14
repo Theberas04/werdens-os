@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welkom bij Werdens OS
+Comment=Eenmalig welkom bij de eerste aanmelding
+Exec=werdens-welkom
+Icon=werdens
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

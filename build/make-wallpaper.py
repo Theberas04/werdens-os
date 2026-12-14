@@ -112,6 +112,14 @@ def main() -> None:
     image.convert("RGB").save(OUT, "PNG")
     print(f"achtergrond: {OUT.relative_to(HERE)} ({width}x{height})")
 
+    # Dezelfde achtergrond achter het opstartmenu van het geïnstalleerde systeem.
+    # /etc/default/grub verwijst naar dit bestand via GRUB_BACKGROUND.
+    grub_achtergrond = (HERE / "config" / "includes.chroot" / "boot" / "grub"
+                        / "werdens-achtergrond.png")
+    grub_achtergrond.parent.mkdir(parents=True, exist_ok=True)
+    image.convert("RGB").save(grub_achtergrond, "PNG")
+    print(f"achtergrond (grub): {grub_achtergrond.relative_to(HERE)}")
+
     # Het beeldmerk als losse PNG: het opstartscherm (Plymouth), de avatar op het
     # inlogscherm en het Calamares-merk gebruiken alle drie hetzelfde plaatje.
     if vormen:
@@ -128,6 +136,39 @@ def main() -> None:
             doel.parent.mkdir(parents=True, exist_ok=True)
             merk.save(doel, "PNG")
             print(f"beeldmerk: {doel.relative_to(HERE)}")
+
+        # Hetzelfde merk als SVG. Plasma-icoonthemabestanden zijn SVG, dus dit is
+        # de vorm die het menu-icoon en de overige systeemiconen gebruiken.
+        #
+        # Het bronmerk bestaat uit <polygon>-elementen in een ruimte van 512 bij
+        # 512, dus dat blijft hier één op één staan.
+        sporen = []
+        for vorm in vormen:
+            punten = " ".join(f"{px:.2f},{py:.2f}" for px, py in vorm)
+            sporen.append(f'<polygon points="{punten}"/>')
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" '
+            'width="512" height="512" fill="#2e6bff">\n  '
+            + "\n  ".join(sporen)
+            + "\n</svg>\n"
+        )
+        for doel in (
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "werdens-os" / "mark.svg",
+            # Het menu-icoon: de widget zoekt de naam "werdens" op, dus het
+            # bestand moet zo heten en in places staan.
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "icons" / "werdens"
+                 / "scalable" / "places" / "werdens.svg",
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "icons" / "werdens"
+                 / "scalable" / "places" / "werdens-os.svg",
+            # Voor de widgets die de standaardnaam gebruiken in plaats van "werdens".
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "icons" / "werdens"
+                 / "scalable" / "places" / "start-here-kde.svg",
+            HERE / "config" / "includes.chroot" / "usr" / "share" / "icons" / "werdens"
+                 / "scalable" / "apps" / "werdens-os.svg",
+        ):
+            doel.parent.mkdir(parents=True, exist_ok=True)
+            doel.write_text(svg, encoding="utf-8")
+            print(f"beeldmerk (svg): {doel.relative_to(HERE)}")
     else:
         print("beeldmerk overgeslagen: geen polygonen gevonden")
 

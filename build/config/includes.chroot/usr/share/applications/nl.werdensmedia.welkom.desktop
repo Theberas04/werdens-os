@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Welkom bij Werdens OS
+Name[en]=Welcome to Werdens OS
+GenericName=Welkomstscherm
+Comment=Wat er op het systeem staat en hoe je het installeert
+Exec=werdens-welkom
+Icon=werdens
+Terminal=false
+Categories=Qt;System;
+Keywords=welkom;welcome;introductie;hulp;werdens;

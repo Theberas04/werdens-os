@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Werdens Media"
+            }
+        ],
+        "Category": "",
+        "Description": "Het paneel van Werdens OS: eigen menu-icoon en de Werdens-programma's als favorieten",
+        "EnabledByDefault": true,
+        "Id": "org.werdens.os.panel",
+        "License": "All rights reserved",
+        "Name": "Werdens OS-paneel",
+        "Website": "https://github.com/Theberas04/werdens-os"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "plasmashell"
+}

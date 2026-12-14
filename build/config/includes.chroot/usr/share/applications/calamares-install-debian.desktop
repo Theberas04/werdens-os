@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Werdens OS installeren
+Name[en]=Install Werdens OS
+GenericName=Installatieprogramma
+Comment=Zet Werdens OS op de vaste schijf
+Keywords=calamares;system;install;installeren;werdens;
+Icon=werdens
+Terminal=false
+Categories=Qt;System;
+StartupWMClass=calamares

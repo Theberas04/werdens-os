@@ -1,0 +1,28 @@
+[Icon Theme]
+# Werdens OS — eigen iconenthema.
+#
+# Dit thema bevat precies één pictogram: het menu-icoon. Al het andere komt uit
+# Breeze, via Inherits. Een heel iconenthema maken zou duizenden bestanden
+# betekenen voor één pictogram dat anders is — dit is de manier om hetzelfde
+# resultaat te krijgen met één bestand.
+Name=Werdens OS
+Comment=Werdens OS — Breeze met een eigen menu-icoon
+Inherits=breeze,hicolor
+
+Directories=scalable/places,scalable/apps
+
+[scalable/places]
+Context=Places
+Size=512
+MinSize=16
+MaxSize=1024
+Scale=1
+Type=Scalable
+
+[scalable/apps]
+Context=Applications
+Size=512
+MinSize=16
+MaxSize=1024
+Scale=1
+Type=Scalable

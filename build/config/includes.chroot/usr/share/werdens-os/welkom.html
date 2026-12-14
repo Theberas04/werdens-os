@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welkom bij Werdens OS</title>
+<style>
+  /* Werdens OS — het welkomstscherm.
+     De kleuren komen uit het beeldmerk: cyaan #41dbe9, blauw #2e6bff, violet
+     #3b3bf5. Verder veel rust en ruimte, want dit scherm moet in tien seconden
+     duidelijk maken wat het systeem is en wat je ermee kunt. */
+  :root {
+    --cyaan: #41dbe9;
+    --blauw: #2e6bff;
+    --violet: #3b3bf5;
+    --tekst: #181c26;
+    --gedempt: #5c6478;
+    --lijn: #e2e5ec;
+    --vlak: #f5f7fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, "Noto Sans", system-ui, -apple-system, sans-serif;
+    color: var(--tekst);
+    background: #fff;
+    line-height: 1.6;
+  }
+  .kop {
+    background: linear-gradient(135deg, var(--cyaan) 0%, var(--blauw) 55%, var(--violet) 100%);
+    color: #fff;
+    padding: 4rem 2rem 3.5rem;
+    text-align: center;
+  }
+  .merk { width: 92px; height: 92px; margin: 0 auto 1.25rem; display: block; }
+  .kop h1 { margin: 0; font-size: 2.6rem; font-weight: 700; letter-spacing: -0.02em; }
+  .kop p { margin: 0.6rem 0 0; font-size: 1.15rem; opacity: 0.92; font-weight: 400; }
+  main { max-width: 780px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+  h2 {
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gedempt);
+    font-weight: 600;
+    margin: 2.75rem 0 1rem;
+  }
+  h2:first-child { margin-top: 0; }
+  p { margin: 0 0 1rem; }
+  .kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0.85rem; }
+  .kaart {
+    border: 1px solid var(--lijn);
+    border-radius: 12px;
+    padding: 1.1rem 1.2rem;
+    background: #fff;
+  }
+  .kaart strong { display: block; margin-bottom: 0.2rem; font-size: 1rem; }
+  .kaart span { color: var(--gedempt); font-size: 0.9rem; }
+  .stap {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--lijn);
+  }
+  .stap:last-of-type { border-bottom: none; }
+  .nummer {
+    flex: 0 0 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--blauw);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stap div { flex: 1; }
+  .stap strong { display: block; }
+  .stap span { color: var(--gedempt); font-size: 0.94rem; }
+  .let-op {
+    background: var(--vlak);
+    border-left: 3px solid var(--blauw);
+    border-radius: 0 10px 10px 0;
+    padding: 1rem 1.2rem;
+    margin: 1.5rem 0;
+    font-size: 0.94rem;
+  }
+  footer {
+    text-align: center;
+    color: var(--gedempt);
+    font-size: 0.85rem;
+    padding: 2rem 1.5rem 3rem;
+    border-top: 1px solid var(--lijn);
+  }
+  code {
+    background: var(--vlak);
+    border: 1px solid var(--lijn);
+    border-radius: 5px;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+
+<header class="kop">
+  <img class="merk" src="mark.svg" alt="Werdens Media">
+  <h1>Welkom bij Werdens OS</h1>
+  <p>Een compleet systeem voor kantoorwerk, op Debian GNU/Linux</p>
+</header>
+
+<main>
+  <h2>Wat erop staat</h2>
+  <p>
+    Vijf programma's voor het dagelijkse werk, allemaal Nederlandstalig en
+    allemaal direct te gebruiken zonder account of abonnement.
+  </p>
+  <div class="kaarten">
+    <div class="kaart"><strong>Werdens Kantoor</strong><span>Documenten, spreadsheets en presentaties openen</span></div>
+    <div class="kaart"><strong>Werdens Tekst</strong><span>Tekstverwerking</span></div>
+    <div class="kaart"><strong>Werdens Reken</strong><span>Spreadsheets</span></div>
+    <div class="kaart"><strong>Werdens Presentatie</strong><span>Presentaties maken</span></div>
+    <div class="kaart"><strong>Werdens PDF</strong><span>PDF's bekijken en bewerken</span></div>
+  </div>
+
+  <h2>Als je dit nog vanaf de installatiemedia draait</h2>
+  <p>
+    Dan werk je nu in een <em>live-sessie</em>. Alles wat je doet is weg zodra je
+    de computer uitzet. Om het systeem te houden:
+  </p>
+
+  <div class="stap">
+    <div class="nummer">1</div>
+    <div>
+      <strong>Start de installatie</strong>
+      <span>Via het menu linksonder: <em>Werdens OS installeren</em>.</span>
+    </div>
+  </div>
+  <div class="stap">
+    <div class="nummer">2</div>
+    <div>
+      <strong>Kies je naam en wachtwoord</strong>
+      <span>Er is geen standaardwachtwoord. Tijdens de installatie stel je je eigen account in.</span>
+    </div>
+  </div>
+  <div class="stap">
+    <div class="nummer">3</div>
+    <div>
+      <strong>Klaar</strong>
+      <span>Na het herstarten start het systeem op vanaf de schijf, met je eigen account.</span>
+    </div>
+  </div>
+
+  <div class="let-op">
+    <strong>Er is geen wachtwoord om te onthouden in deze live-sessie</strong><br>
+    De live-omgeving meldt automatisch aan. Dat is bewust: er valt niets te
+    beschermen op een systeem dat na het uitzetten verdwijnt. Je echte wachtwoord
+    stel je zelf in bij de installatie.
+  </div>
+
+  <h2>Als het systeem al geïnstalleerd is</h2>
+  <p>
+    Dan kun je dit scherm sluiten. In het menu linksonder vind je onder
+    <em>Hulpmiddelen</em> nog de systeeminstellingen en een terminal.
+  </p>
+</main>
+
+<footer>
+  Werdens OS — Werdens Media · gebouwd op Debian GNU/Linux<br>
+  Dit scherm verschijnt één keer. Je kunt het altijd terugvinden in het menu.
+</footer>
+
+</body>
+</html>

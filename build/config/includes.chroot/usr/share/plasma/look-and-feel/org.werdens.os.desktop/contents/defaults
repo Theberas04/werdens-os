@@ -1,0 +1,38 @@
+# Werdens OS — de standaardinstellingen van dit uiterlijk.
+#
+# Dit bestand is wat Plasma toepast als iemand "Werdens OS" als uiterlijk kiest.
+# Elk blok begint met het configuratiebestand waar het naartoe gaat, tussen
+# blokhaken: [kdeglobals][KDE] betekent dus het blok [KDE] in kdeglobals.
+#
+# Zonder dit bestand valt Plasma terug op het Breeze-uiterlijk: standaardblauw,
+# standaardlettertype en het Debian-schild in het menu.
+
+[kdeglobals][General]
+ColorScheme=WerdensOS
+Name=Werdens OS
+
+[kdeglobals][KDE]
+LookAndFeelPackage=org.werdens.os.desktop
+
+[kdeglobals][Icons]
+Theme=werdens
+
+[kdeglobals][General][dpi]
+forceFontDPI=0
+
+[plasmarc][Theme]
+name=default
+
+[ksplashrc][KSplash]
+Theme=org.werdens.os.desktop
+Engine=QML
+
+[kwinrc][org.kde.kdecoration2]
+theme=Breeze
+BorderSize=Normal
+
+[kscreenlockerrc][Greeter]
+WallpaperPlugin=org.kde.image
+
+[kscreenlockerrc][Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/werdens-os/wallpaper.png

@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Werdens Media"
+            }
+        ],
+        "Description": "Het standaard uiterlijk van Werdens OS",
+        "Id": "org.werdens.os.desktop",
+        "License": "All rights reserved",
+        "Name": "Werdens OS",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel"
+}

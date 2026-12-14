@@ -1,0 +1,28 @@
+# Werdens OS — de standaardinstellingen van het bureaublad.
+#
+# Dit bestand komt via /etc/skel bij elke nieuwe gebruiker terecht. Het zet:
+#   - het uiterlijk op het onze (dat sleept het kleurenschema, de splash en de
+#     paneelindeling mee),
+#   - de letterfamilie op Inter,
+#   - het pictogramthema waarin ons menu-icoon zit.
+#
+# Zonder dit bestand start Plasma met het Breeze-uiterlijk en het Debian-schild
+# in het menu, ook al staat ons pakket wel in de image.
+
+[KDE]
+LookAndFeelPackage=org.werdens.os.desktop
+SingleClick=false
+
+[General]
+ColorScheme=WerdensOS
+Name=Werdens OS
+BrowserApplication=firefox-esr.desktop
+font=Inter,10,-1,5,50,0,0,0,0,0
+fixed=Hack,10,-1,5,50,0,0,0,0,0
+menuFont=Inter,10,-1,5,50,0,0,0,0,0
+taskbarFont=Inter,10,-1,5,50,0,0,0,0,0
+toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=werdens

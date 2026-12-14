@@ -1,0 +1,18 @@
+# Werdens OS — de instellingen van de opstartlader.
+#
+# Calamares installeert GRUB en draait daarna update-grub, dat dit bestand leest.
+# Zonder dit bestand noemt het opstartmenu zich "Debian GNU/Linux" en staat er
+# een effen zwart scherm achter.
+#
+# De achtergrond is onze eigen achtergrond: GRUB_BACKGROUND accepteert een PNG.
+# Een volledig uitgetekend GRUB-thema zou meer werk zijn en meer kunnen stukgaan
+# voor hetzelfde effect — een herkenbaar beeld achter een leesbaar menu.
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_TIMEOUT_STYLE=menu
+GRUB_DISTRIBUTOR="Werdens OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_BACKGROUND="/boot/grub/werdens-achtergrond.png"
+# De terminal van GRUB zelf, voor het geval het grafische scherm niet lukt.
+GRUB_TERMINAL=console

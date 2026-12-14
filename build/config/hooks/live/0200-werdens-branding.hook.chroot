@@ -103,4 +103,25 @@ if [ -d /usr/share/plymouth/themes/werdens ]; then
         echo "Werdens OS: let op — initramfs met het opstartscherm bijwerken mislukte"
 fi
 
+# Het welkomstscherm moet uitvoerbaar zijn; die bitjes blijven niet altijd staan
+# als bestanden via includes.chroot in de image komen.
+chmod 0755 /usr/bin/werdens-welkom 2>/dev/null || true
+
+# KDE's eigen welkomstvenster uitzetten. Dat vertelt een generiek KDE-verhaal met
+# verwijzingen naar kde.org; wij hebben ons eigen welkomstscherm met dezelfde
+# uitleg maar in onze eigen stijl.
+for welkomst in /etc/xdg/autostart/org.kde.plasma-welcome.desktop \
+                /usr/etc/xdg/autostart/org.kde.plasma-welcome.desktop; do
+    [ -f "$welkomst" ] || continue
+    sed -i '/^Hidden=/d' "$welkomst"
+    echo 'Hidden=true' >>"$welkomst"
+done
+
+# De pictogrammen- en programmadatabases bijwerken, zodat ons menu-icoon en de
+# nieuwe programma's meteen gevonden worden.
+command -v update-desktop-database >/dev/null 2>&1 && \
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 && \
+    gtk-update-icon-cache -qtf /usr/share/icons/werdens >/dev/null 2>&1 || true
+
 echo "Werdens OS: branding klaar"

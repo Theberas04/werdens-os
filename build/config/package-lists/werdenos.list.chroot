@@ -12,6 +12,8 @@ sddm
 sddm-theme-breeze
 plymouth
 plymouth-themes
+# Huisstijl-lettertype. Zonder dit valt Plasma terug op Noto Sans.
+fonts-inter
 plasma-nm
 plasma-pa
 bluedevil

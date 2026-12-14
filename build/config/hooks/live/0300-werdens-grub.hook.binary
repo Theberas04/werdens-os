@@ -1,0 +1,25 @@
+#!/bin/sh
+# Werdens OS — de keuzes in het UEFI-opstartmenu.
+#
+# live-build zet de labels van het GRUB-menu hardgecodeerd in zijn eigen script
+# (`Live system (amd64)`), er is geen optie voor. De syslinux-kant kan wél via
+# config/bootloaders/, de GRUB-kant niet — dus dit is de enige plek waar het kan:
+# een hook in de binary-fase, die draait met de binary-map als werkmap.
+set -e
+
+for cfg in boot/grub/grub.cfg boot/grub/config.cfg boot/grub/loopback.cfg; do
+    [ -f "$cfg" ] || continue
+    sed -i \
+        -e 's|"Live system (autodetect) (fail-safe mode)"|"Werdens OS starten (autodetectie, probleemoplossing)"|g' \
+        -e 's|"Live system (autodetect)"|"Werdens OS starten (autodetectie)"|g' \
+        -e 's|"Live system (\([a-z0-9_]*\) fail-safe mode)"|"Werdens OS starten (probleemoplossing)"|g' \
+        -e 's|"Live system (\([a-z0-9_]*\))"|"Werdens OS starten"|g' \
+        -e 's|"Live system, kernel |"Werdens OS, kernel |g' \
+        -e 's|"Live system"|"Werdens OS starten"|g' \
+        "$cfg"
+done
+
+# Laat zien wat er nu staat, zodat een fout in de log meteen opvalt.
+grep -h '^menuentry' boot/grub/grub.cfg 2>/dev/null || true
+
+echo "Werdens OS: opstartmenu bijgewerkt"

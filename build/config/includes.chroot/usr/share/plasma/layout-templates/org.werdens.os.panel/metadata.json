@@ -7,7 +7,7 @@
             }
         ],
         "Category": "",
-        "Description": "Het paneel van Werdens OS: eigen menu-icoon en de Werdens-programma's als favorieten",
+        "Description": "Volle breedte Windows-achtige taakbalk met Start, vastgemaakte Werdens-apps en systeemvak",
         "EnabledByDefault": true,
         "Id": "org.werdens.os.panel",
         "License": "All rights reserved",

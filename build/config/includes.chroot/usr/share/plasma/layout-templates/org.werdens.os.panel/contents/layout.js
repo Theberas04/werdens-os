@@ -1,38 +1,16 @@
-// Werdens OS — de indeling van het paneel onderaan.
+// Werdens OS — een vertrouwde, Windows-achtige taakbalk.
 //
-// Dit is de standaardindeling van Plasma met drie wijzigingen die het verschil
-// maken tussen "een Debian-bureaublad" en een systeem met een eigen gezicht:
-//
-//   1. Het menu-icoon links is ons eigen beeldmerk in de accentkleur, niet het
-//      Debian-schild. Dat schild is het meest zichtbare restje Debian.
-//   2. De vijf Werdens-programma's staan als favorieten bovenaan het menu, bij
-//      elkaar, in plaats van verspreid over de categorieën.
-//   3. De taakbalk toont alleen pictogrammen, wat rustiger is dan volledige
-//      venstertitels naast elkaar.
-//
-// De rest (prullenbak, systeemvak, klok) blijft zoals Plasma het zelf doet: dat
-// is bekend terrein voor de gebruiker en er is geen reden om daar van af te
-// wijken.
-
+// De balk vult de schermbreedte en staat onderaan: Start en vastgemaakte apps
+// links, systeemvak en klok rechts. Het is een eigen Werdens-ontwerp op Plasma,
+// geen kopie van Windows-bestanden of -pictogrammen.
 var panel = new Panel
-var panelScreen = panel.screen
-
-// Voor een taakbalk met alleen pictogrammen is *3 te veel en *2 te weinig.
+panel.location = "bottom"
+panel.alignment = "left"
+panel.lengthMode = "fill"
 panel.height = 2 * Math.floor(gridUnit * 2.5 / 2)
-
-// Houd de balk op een breed scherm gecentreerd in plaats van over de volle
-// breedte uit te smeren.
-const maximumAspectRatio = 21 / 9;
-if (panel.formFactor === "horizontal") {
-    const geo = screenGeometry(panelScreen);
-    const maximumWidth = Math.ceil(geo.height * maximumAspectRatio);
-
-    if (geo.width > maximumWidth) {
-        panel.alignment = "center";
-        panel.minimumLength = maximumWidth;
-        panel.maximumLength = maximumWidth;
-    }
-}
+panel.floating = false
+panel.floatingApplets = false
+panel.opacity = "opaque"
 
 var menu = panel.addWidget("org.kde.plasma.kickoff")
 menu.currentConfigGroup = ["General"]
@@ -50,8 +28,31 @@ menu.writeConfig("favorites", [
     "applications:systemsettings.desktop",
 ].join(","))
 
-panel.addWidget("org.kde.plasma.icontasks")
-panel.addWidget("org.kde.plasma.marginsseparator")
+// Vastgemaakte apps staan naast Start, zoals op een klassieke Windows-taakbalk.
+// preferred://browser volgt de standaardbrowser en wordt Chrome zodra de gebruiker
+// de officiële Chrome-installatie uitvoert.
+var tasks = panel.addWidget("org.kde.plasma.icontasks")
+tasks.currentConfigGroup = ["General"]
+tasks.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "preferred://browser",
+    "applications:nl.werdensmedia.werdenskantoor.desktop",
+    "applications:nl.werdensmedia.werdenstekst.desktop",
+    "applications:nl.werdensmedia.werdensreken.desktop",
+    "applications:nl.werdensmedia.werdenspresentatie.desktop",
+    "applications:nl.werdensmedia.werdenspdf.desktop",
+].join(","))
+tasks.writeConfig("maxStripes", 1)
+tasks.writeConfig("showOnlyCurrentDesktop", false)
+tasks.writeConfig("showOnlyCurrentScreen", false)
+tasks.reloadConfig()
+
+// De uitrekbare tussenruimte duwt het systeemvak, de klok en 'Bureaublad tonen'
+// naar rechts, terwijl Start en de appknoppen links gegroepeerd blijven.
+var spacer = panel.addWidget("org.kde.plasma.panelspacer")
+spacer.currentConfigGroup = ["General"]
+spacer.writeConfig("expanding", true)
+
 panel.addWidget("org.kde.plasma.systemtray")
 panel.addWidget("org.kde.plasma.digitalclock")
 panel.addWidget("org.kde.plasma.showdesktop")

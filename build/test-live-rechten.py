@@ -20,7 +20,10 @@ if not SCRIPT.is_file():
     raise SystemExit(f"{SCRIPT} ontbreekt: pkexec blijft dan om een wachtwoord vragen")
 script = SCRIPT.read_text(encoding="utf-8")
 for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
-               "adduser \"$user\" sudo", "/etc/xdg/kscreenlockerrc", "Autolock=false"):
+               "adduser \"$user\" sudo", "passwd -d \"$user\"",
+               "/etc/xdg/kscreenlockerrc", "/etc/skel/.config/kscreenlockerrc",
+               "/home/$user/.config/kscreenlockerrc",
+               "kscreenlocker_greet", "Autolock=false", "LockOnResume=false"):
     if needle not in script:
         raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt")
 

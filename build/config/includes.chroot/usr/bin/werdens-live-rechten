@@ -29,11 +29,13 @@ done
 
 # 1. De live-gebruiker in groep `sudo`. De gebruiker wordt door live-config
 #    gemaakt; die kan nog bezig zijn, dus even wachten in plaats van aannemen
-#    dat hij er al is.
+#    dat hij er al is. Het wachtwoord gaat op leeg, zodat een wachtwoordvraag
+#    met Enter af te ronden is.
 tries=0
 while [ "$tries" -lt 30 ]; do
     if id "$user" >/dev/null 2>&1; then
         adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
+        passwd -d "$user" >/dev/null 2>&1 || true
         break
     fi
     tries=$((tries + 1))
@@ -52,14 +54,35 @@ polkit.addRule(function(action, subject) {
 });
 EOF
 
-# 3. Het vergrendelscherm uit, systeembreed en vóór de sessie begint. Een
-#    instelling in het huis van de gebruiker zetten we ook, maar die arriveert
-#    pas als de sessie al loopt; KDE heeft zijn configuratie dan al gelezen.
-mkdir -p /etc/xdg
-cat >/etc/xdg/kscreenlockerrc <<'EOF'
-[Daemon]
+# 3. Vergrendelen uit. Plasma leest deze instelling op drie plekken en de
+#    look-and-feel van Werdens OS zet er zelf niets over: systeembreed (vóór de
+#    sessie begint), in de huismap van de live-gebruiker, en in /etc/skel voor
+#    het geval de gebruiker later wordt aangemaakt.
+vergrendeling='[Daemon]
 Autolock=false
 LockOnResume=false
-EOF
+'
+mkdir -p /etc/xdg
+printf '%s' "$vergrendeling" >/etc/xdg/kscreenlockerrc
+mkdir -p /etc/skel/.config
+printf '%s' "$vergrendeling" >/etc/skel/.config/kscreenlockerrc
+if [ -d "/home/$user" ]; then
+    mkdir -p "/home/$user/.config"
+    printf '%s' "$vergrendeling" >"/home/$user/.config/kscreenlockerrc"
+    chown -R "$user:$user" "/home/$user/.config" 2>/dev/null || true
+fi
+
+# 4. En de laatste strohalm weghalen: op de live-media is er geen wachtwoord,
+#    dus een vergrendelscherm is een dood spoor waar de gebruiker niet meer uit
+#    komt. Zonder vergrendelaar kan de sessie niet op slot. Dit raakt alleen de
+#    live-sessie (de schijf is een overlay); een geïnstalleerd systeem houdt
+#    zijn vergrendelscherm.
+for greeter in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet \
+               /usr/libexec/kscreenlocker_greet \
+               /usr/lib/kscreenlocker_greet; do
+    if [ -x "$greeter" ] && [ ! -e "$greeter.uit" ]; then
+        mv "$greeter" "$greeter.uit" 2>/dev/null || true
+    fi
+done
 
 exit 0

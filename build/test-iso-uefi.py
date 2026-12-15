@@ -245,7 +245,9 @@ def text_console_probe(monitor: socket.socket, out: Path, user: str = "user") ->
     capture(monitor, out, "tty-2-ingelogd")
     for stem, line in (("tty-3-id", "id"),
                        ("tty-4-polkit", "pkexec true"),
-                       ("tty-5-onderdeel", "systemctl is-active werdens-live-rechten")):
+                       ("tty-5-onderdeel", "systemctl is-active werdens-live-rechten"),
+                       ("tty-6-vergrendeling", "cat /etc/xdg/kscreenlockerrc"),
+                       ("tty-7-greeter-uit", "ls /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet.uit")):
         send_text(monitor, line)
         command(monitor, "sendkey ret", 4)
         capture(monitor, out, stem)

@@ -66,10 +66,15 @@ mkdir -p /etc/xdg
 printf '%s' "$vergrendeling" >/etc/xdg/kscreenlockerrc
 mkdir -p /etc/skel/.config
 printf '%s' "$vergrendeling" >/etc/skel/.config/kscreenlockerrc
-if [ -d "/home/$user" ]; then
-    mkdir -p "/home/$user/.config"
-    printf '%s' "$vergrendeling" >"/home/$user/.config/kscreenlockerrc"
-    chown -R "$user:$user" "/home/$user/.config" 2>/dev/null || true
+# De huismap kan op dit moment nog niet bestaan (live-config maakt de gebruiker
+# en zijn huis in stappen aan), dus het pad wordt opgevraagd en zo nodig
+# aangemaakt in plaats van aangenomen.
+if id "$user" >/dev/null 2>&1; then
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    [ -n "$home" ] || home="/home/$user"
+    mkdir -p "$home/.config"
+    printf '%s' "$vergrendeling" >"$home/.config/kscreenlockerrc"
+    chown -R "$user:$user" "$home/.config" 2>/dev/null || true
 fi
 
 # 4. En de laatste strohalm weghalen: op de live-media is er geen wachtwoord,

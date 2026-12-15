@@ -210,7 +210,9 @@ def wait_for_graphical_display(monitor: socket.socket, out: Path,
 
 # QEMU's `sendkey` neemt toetsnamen, geen tekst. Deze tabel vertaalt de tekens
 # die in de test voorkomen; letters en cijfers gaan gewoon op hun eigen naam.
-KEY_NAMES = {" ": "spc", "/": "slash", "-": "minus", ".": "dot", ",": "comma"}
+KEY_NAMES = {" ": "spc", "/": "slash", "-": "minus", ".": "dot", ",": "comma",
+             "_": "shift-minus", "=": "equal", "*": "shift-8",
+             "(": "shift-9", ")": "shift-0", "'": "apostrophe"}
 
 
 def key_sequence(text: str) -> str:

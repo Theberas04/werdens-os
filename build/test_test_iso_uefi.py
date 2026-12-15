@@ -38,6 +38,7 @@ class BootSequenceTests(unittest.TestCase):
     def test_key_sequence_translates_text_for_the_qemu_monitor(self):
         self.assertEqual(MODULE.key_sequence("installeren"), "i-n-s-t-a-l-l-e-r-e-n")
         self.assertEqual(MODULE.key_sequence("ls /etc/xdg"), "l-s-spc-slash-e-t-c-slash-x-d-g")
+        self.assertEqual(MODULE.key_sequence("a_b-c"), "a-shift-minus-b-minus-c")
         with self.assertRaises(ValueError):
             MODULE.key_sequence("&")
 

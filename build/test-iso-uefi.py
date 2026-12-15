@@ -298,30 +298,47 @@ def main() -> None:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)
                 wait_for_graphical_display(monitor, out, proc)
+                # Een crashvenster van plasmashell kan het startmenu blokkeren.
+                command(monitor, "sendkey esc", 1)
+                command(monitor, "sendkey esc", 1)
                 desktop_ppm = capture(monitor, out, "werdens-os-desktop")
 
                 # Precies doen wat een gebruiker doet: de installer starten. Werkt de
                 # polkit-vrijstelling, dan komt Calamares op. Vraagt polkit om een
                 # wachtwoord, dan blijft er een wachtwoordvenster staan — en dat is
-                # nou juist het probleem dat gemeld werd.
-                command(monitor, "sendkey alt-f1", 4)
-                send_text(monitor, "installeren")
-                time.sleep(3)
-                command(monitor, "sendkey ret", 2)
-                time.sleep(30)
-                installer_ppm = capture(monitor, out, "werdens-os-installer")
-                try:
-                    changed = frame_difference_ratio(desktop_ppm, installer_ppm)
-                except ValueError as comparison:
-                    print(f"Vergelijking bureaublad/installer overgeslagen: {comparison}")
-                else:
-                    print(f"Het scherm na het starten van de installer verschilt {changed:.1%}")
+                # nou juist het probleem dat gemeld werd. De eerste poging kan op
+                # een crashvenster stuklopen, dus er is een tweede met een andere
+                # sneltoets voor het startmenu.
+                for attempt, launcher in enumerate(("alt-f1", "meta_l"), start=1):
+                    command(monitor, f"sendkey {launcher}", 5)
+                    send_text(monitor, "installeren")
+                    time.sleep(3)
+                    command(monitor, "sendkey ret", 2)
+                    time.sleep(25)
+                    installer_ppm = capture(monitor, out, f"werdens-os-installer-{attempt}")
+                    try:
+                        changed = frame_difference_ratio(desktop_ppm, installer_ppm)
+                    except ValueError as comparison:
+                        print(f"Vergelijking overgeslagen: {comparison}")
+                        changed = None
+                    if changed is None:
+                        break
+                    print(f"Poging {attempt} ({launcher}): scherm verschilt {changed:.1%}")
+                    if changed > 0.02:
+                        break
+                    command(monitor, "sendkey esc", 2)
                 command(monitor, "sendkey esc", 2)
 
                 # En vergrendelt de sessie nog? Ctrl+Alt+L is KDE's vergrendelsneltoets.
                 command(monitor, "sendkey ctrl-alt-l", 3)
-                time.sleep(6)
-                capture(monitor, out, "werdens-os-lock")
+                time.sleep(8)
+                lock_ppm = capture(monitor, out, "werdens-os-lock")
+                try:
+                    locked = frame_difference_ratio(installer_ppm, lock_ppm)
+                except ValueError as comparison:
+                    print(f"Vergrendelingsvergelijking overgeslagen: {comparison}")
+                else:
+                    print(f"Na Ctrl+Alt+L verschilt het scherm {locked:.1%}")
 
                 for leftover in out.glob("*.ppm"):
                     leftover.unlink(missing_ok=True)

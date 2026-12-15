@@ -127,6 +127,22 @@ jobs:
           echo '=== live-config: welk script zet de live-gebruiker? ==='
           unsquashfs -ll fs.squashfs lib/live/config 2>/dev/null | awk '/^-/{print $NF}'
 
+      - name: Zitten de live-fixes in de image?
+        run: |
+          set +e
+          for p in usr/bin/werdens-live-rechten usr/bin/werdens-live-nolock \
+                   usr/lib/systemd/system/werdens-live-rechten.service \
+                   etc/xdg/autostart/werdens-live-nolock.desktop; do
+            printf '%-60s ' "$p"
+            if unsquashfs -ll fs.squashfs "$p" >/dev/null 2>&1; then echo AANWEZIG; else echo ONTBREEKT; fi
+          done
+          echo
+          echo '=== is het systemd-onderdeel aangezet? ==='
+          unsquashfs -ll fs.squashfs etc/systemd/system/multi-user.target.wants 2>&1 | grep -i werdens || echo '(geen koppeling gevonden)'
+          echo
+          echo '=== staat er al een systeembrede vergrendelingsinstelling in de image? ==='
+          unsquashfs -cat fs.squashfs etc/xdg/kscreenlockerrc 2>/dev/null || echo '(nog niet aanwezig — hoort pas bij het opstarten te komen)'
+
       - name: Volledige rootfs doorspitten
         run: |
           set +e

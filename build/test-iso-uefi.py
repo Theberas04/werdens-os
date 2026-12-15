@@ -115,7 +115,7 @@ def frame_difference_ratio(first: Path, second: Path) -> float:
     width, height, first_pixels = read_ppm_pixels(first)
     other_width, other_height, second_pixels = read_ppm_pixels(second)
     if (width, height) != (other_width, other_height):
-        raise SystemExit("QEMU-screenshots hebben verschillende afmetingen")
+        raise ValueError("de twee schermafbeeldingen hebben verschillende afmetingen")
     changed = sum(first_pixels[i:i + 3] != second_pixels[i:i + 3]
                   for i in range(0, len(first_pixels), 3))
     return changed / (width * height)
@@ -228,8 +228,12 @@ def main() -> None:
                     raise SystemExit("QEMU leverde geen bruikbare startmenuscreenshot")
                 # Alleen ter informatie: het startmenu met toetsaanslagen openen is
                 # niet betrouwbaar genoeg om de hele bouw op te laten vallen.
-                change_ratio = frame_difference_ratio(desktop_ppm, menu_ppm)
-                print(f"Startmenuscherm verschilt {change_ratio:.2%} van het bureaublad")
+                try:
+                    change_ratio = frame_difference_ratio(desktop_ppm, menu_ppm)
+                except ValueError as comparison:
+                    print(f"Startmenuvergelijking overgeslagen: {comparison}")
+                else:
+                    print(f"Startmenuscherm verschilt {change_ratio:.2%} van het bureaublad")
                 desktop_ppm.unlink()
                 menu = out / "werdens-os-startmenu.png"
                 ppm_to_png(menu_ppm, menu)

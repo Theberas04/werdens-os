@@ -35,6 +35,15 @@ class BootSequenceTests(unittest.TestCase):
             self.assertEqual(MODULE.frame_difference_ratio(first, first), 0.0)
             self.assertEqual(MODULE.frame_difference_ratio(first, second), 0.5)
 
+    def test_frame_difference_ratio_rejects_mismatched_sizes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            wide = Path(temporary) / "wide.ppm"
+            tall = Path(temporary) / "tall.ppm"
+            wide.write_bytes(b"P6\n2 1\n255\n" + bytes(6))
+            tall.write_bytes(b"P6\n1 2\n255\n" + bytes(6))
+            with self.assertRaises(ValueError):
+                MODULE.frame_difference_ratio(wide, tall)
+
 
 if __name__ == "__main__":
     unittest.main()

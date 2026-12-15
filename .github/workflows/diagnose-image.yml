@@ -195,3 +195,31 @@ jobs:
           echo '=== SDDM-instellingen ==='
           cat root/etc/sddm.conf 2>/dev/null
           ls root/etc/sddm.conf.d 2>/dev/null && cat root/etc/sddm.conf.d/* 2>/dev/null
+
+      - name: Rechten-script echt uitvoeren in de image
+        run: |
+          set -e
+          [ -d root ] || unsquashfs -d root fs.squashfs >/dev/null 2>&1
+          mkdir -p root/proc root/dev
+          printf 'BOOT_IMAGE=/live/vmlinuz boot=live components username=user quiet splash\n' > /tmp/fake-cmdline
+          touch root/proc/cmdline
+          mount --bind /tmp/fake-cmdline root/proc/cmdline
+          mount --bind /dev root/dev
+          cleanup() { umount root/proc/cmdline 2>/dev/null || true; umount root/dev 2>/dev/null || true; }
+          trap cleanup EXIT
+          chroot root useradd -m -s /bin/bash user
+          install -m 0755 build/config/includes.chroot/usr/bin/werdens-live-rechten root/usr/bin/werdens-live-rechten
+          chroot root /usr/bin/werdens-live-rechten
+          echo '=== resultaat van het script ==='
+          chroot root id user
+          chroot root id user | grep -q '(sudo)' || { echo 'FOUT: gebruiker zit niet in groep sudo'; exit 1; }
+          test -f root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: polkit-regel ontbreekt'; exit 1; }
+          grep -q 'polkit.Result.YES' root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: regel geeft geen vrijstelling'; exit 1; }
+          grep -q 'Autolock=false' root/etc/xdg/kscreenlockerrc || { echo 'FOUT: systeembrede vergrendelingsinstelling ontbreekt'; exit 1; }
+          grep -q 'Autolock=false' root/home/user/.config/kscreenlockerrc || { echo 'FOUT: instelling in het huis van de gebruiker ontbreekt'; exit 1; }
+          if ls root/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet.uit >/dev/null 2>&1 || ls root/usr/libexec/kscreenlocker_greet.uit >/dev/null 2>&1; then
+            echo 'Vergrendelaar weggehaald.'
+          else
+            echo 'FOUT: de vergrendelaar staat er nog'; exit 1
+          fi
+          echo 'Alle controles geslaagd.'

@@ -161,6 +161,41 @@ def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], 
     wait_for_live_desktop(process, seconds)
 
 
+# Vroeg in het opstarten levert QEMU een 640x480-scherm met de tekst "Guest has
+# not initialized the display (yet)". De grafische sessie komt pas op 800x600 of
+# groter. Op een vaste wachttijd vertrouwen ging mis toen een VM langzamer was.
+READY_MIN_WIDTH = 800
+
+
+def display_is_ready(width: int, height: int) -> bool:
+    return width >= READY_MIN_WIDTH
+
+
+def wait_for_graphical_display(monitor: socket.socket, out: Path,
+                               process: subprocess.Popen[bytes],
+                               timeout: int = 600, poll: int = 15) -> None:
+    deadline = time.monotonic() + timeout
+    probe = out / "display-probe.ppm"
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise SystemExit(
+                f"QEMU stopte tijdens het wachten op het bureaublad (exit {process.returncode})"
+            )
+        command(monitor, f"screendump {probe}", 3)
+        width, height = 0, 0
+        if probe.is_file():
+            try:
+                width, height, _ = read_ppm_pixels(probe)
+            except SystemExit:
+                width, height = 0, 0
+        if display_is_ready(width, height):
+            print(f"Grafisch scherm actief: {width}x{height}", flush=True)
+            probe.unlink(missing_ok=True)
+            return
+        time.sleep(poll)
+    raise SystemExit(f"De grafische omgeving kwam niet op binnen {timeout} seconden")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("iso", type=Path)
@@ -213,6 +248,7 @@ def main() -> None:
             try:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)
+                wait_for_graphical_display(monitor, out, proc)
                 command(monitor, "sendkey shift", 2)
                 command(monitor, "sendkey shift", 2)
                 desktop_ppm = out / "werdens-os-desktop.ppm"

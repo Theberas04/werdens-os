@@ -35,6 +35,11 @@ class BootSequenceTests(unittest.TestCase):
             self.assertEqual(MODULE.frame_difference_ratio(first, first), 0.0)
             self.assertEqual(MODULE.frame_difference_ratio(first, second), 0.5)
 
+    def test_display_is_ready_only_after_the_graphical_screen(self):
+        self.assertFalse(MODULE.display_is_ready(640, 480))
+        self.assertTrue(MODULE.display_is_ready(800, 600))
+        self.assertTrue(MODULE.display_is_ready(1280, 800))
+
     def test_frame_difference_ratio_rejects_mismatched_sizes(self):
         with tempfile.TemporaryDirectory() as temporary:
             wide = Path(temporary) / "wide.ppm"

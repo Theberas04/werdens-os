@@ -48,6 +48,7 @@ jobs:
 
       - name: Installer-snelkoppeling in de image
         run: |
+          set +e
           echo '=== /usr/share/applications/calamares-install-debian.desktop ==='
           unsquashfs -cat fs.squashfs usr/share/applications/calamares-install-debian.desktop 2>/dev/null || echo '(bestand ontbreekt)'
           echo
@@ -62,11 +63,12 @@ jobs:
 
       - name: De Debian-wrapper
         run: |
+          set +e
           echo '=== inhoud van de wrapper ==='
           for p in usr/bin/calamares-install-debian usr/lib/calamares-install-debian bin/calamares-install-debian; do
             if unsquashfs -ll fs.squashfs "$p" >/dev/null 2>&1; then
               echo "--- $p ---"
-              unsquashfs -cat fs.squashfs "$p"
+              unsquashfs -cat fs.squashfs "$p" 2>/dev/null | cat -n
             fi
           done
           echo
@@ -81,6 +83,7 @@ jobs:
 
       - name: Wachtwoord- en rechtenhuishouding
         run: |
+          set +e
           echo '=== /etc/sudoers.d ==='
           unsquashfs -ll fs.squashfs etc/sudoers.d 2>/dev/null || echo '(geen map)'
           for f in $(unsquashfs -ll fs.squashfs etc/sudoers.d 2>/dev/null | awk '/^-/{print $NF}'); do
@@ -107,3 +110,19 @@ jobs:
           echo
           echo '=== SDDM-config in de image ==='
           unsquashfs -cat fs.squashfs etc/sddm.conf.d/10-werdens.conf 2>/dev/null || echo '(geen)'
+          echo
+          echo '=== /etc/sudoers ==='
+          unsquashfs -cat fs.squashfs etc/sudoers 2>/dev/null | grep -vE '^\s*#' | grep -vE '^\s*$' || echo '(geen of onleesbaar)'
+          echo
+          echo '=== polkit-regels die het pakket meebrengt ==='
+          unsquashfs -ll fs.squashfs usr/share/polkit-1/rules.d 2>/dev/null || echo '(geen map)'
+          unsquashfs -ll fs.squashfs usr/share/polkit-1/actions 2>/dev/null | grep -iE 'calamares|pkexec' || echo '(geen calamares-actie)'
+          echo
+          echo '=== staat er ergens NOPASSWD? ==='
+          for f in etc/sudoers $(unsquashfs -ll fs.squashfs etc/sudoers.d 2>/dev/null | awk '/^-/{print "etc/sudoers.d/"$NF}'); do
+            unsquashfs -cat fs.squashfs "$f" 2>/dev/null | grep -n 'NOPASSWD' && echo "  ^ in $f"
+          done
+          echo '(geen uitvoer = nergens NOPASSWD)'
+          echo
+          echo '=== live-config: welk script zet de live-gebruiker? ==='
+          unsquashfs -ll fs.squashfs lib/live/config 2>/dev/null | awk '/^-/{print $NF}'

@@ -105,7 +105,7 @@ fi
 # Het welkomstscherm moet uitvoerbaar zijn; die bitjes blijven niet altijd staan
 # als bestanden via includes.chroot in de image komen.
 chmod 0755 /usr/bin/werdens-welkom /usr/bin/werdens-over \
-           /usr/bin/werdens-chrome-installeren 2>/dev/null || true
+           /usr/bin/werdens-chrome-installeren /usr/bin/werdens-live-nolock 2>/dev/null || true
 
 # KDE's eigen welkomstvenster uitzetten. Dat vertelt een generiek KDE-verhaal met
 # verwijzingen naar kde.org; wij hebben ons eigen welkomstscherm met dezelfde

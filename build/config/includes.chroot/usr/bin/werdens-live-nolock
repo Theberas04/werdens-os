@@ -1,0 +1,51 @@
+#!/bin/sh
+# Werdens OS — de live-sessie vergrendelt niet.
+#
+# In de live-sessie is er geen wachtwoord. Vraagt Plasma er dan toch een
+# (bijvoorbeeld wanneer het scherm in slaap valt), dan staat de gebruiker voor
+# een deur die niet open kan. Daarom zetten we in de live-sessie het
+# vergrendelscherm uit en laten we het scherm niet automatisch doven of slapen.
+#
+# Dit gebeurt uitsluitend op de live-media. Een geïnstalleerd systeem heeft een
+# eigen wachtwoord en hoort gewoon te vergrendelen.
+set -e
+
+if ! grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+    exit 0
+fi
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$config"
+
+kwrite=""
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwrite="kwriteconfig6"
+elif command -v kwriteconfig5 >/dev/null 2>&1; then
+    kwrite="kwriteconfig5"
+fi
+
+if [ -n "$kwrite" ]; then
+    "$kwrite" --file kscreenlockerrc --group Daemon --key Autolock false
+    "$kwrite" --file kscreenlockerrc --group Daemon --key LockOnResume false
+    # Scherm niet automatisch doven of in slaapstand zetten.
+    "$kwrite" --file powermanagementprofilesrc --group AC --group SuspendSession --key idleTime 0
+    "$kwrite" --file powermanagementprofilesrc --group AC --group SuspendSession --key suspendType 0
+    "$kwrite" --file powermanagementprofilesrc --group AC --group DimDisplay --key idleTime 0
+    "$kwrite" --file powermanagementprofilesrc --group AC --group DPMSControl --key idleTime 0
+else
+    cat >"$config/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+LockOnResume=false
+EOF
+fi
+
+# De vergrendelaar leest de instelling bij het opstarten van de sessie; hem
+# nu ook meteen laten herladen zodat de wijziging deze sessie al geldt.
+if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.kscreenlocker /ScreenSaver reconfigure >/dev/null 2>&1 || true
+elif command -v qdbus >/dev/null 2>&1; then
+    qdbus org.kde.kscreenlocker /ScreenSaver reconfigure >/dev/null 2>&1 || true
+fi
+
+exit 0

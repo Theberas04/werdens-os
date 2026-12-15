@@ -80,6 +80,9 @@ jobs:
       - name: Installer-desktopitem controleren
         run: python3 build/test-installer-launcher.py
 
+      - name: Live-sessie zonder vergrendeling controleren
+        run: python3 build/test-live-nolock.py
+
       - name: UEFI-smoketest regressietest
         run: python3 -m unittest build/test_test_iso_uefi.py -v
 

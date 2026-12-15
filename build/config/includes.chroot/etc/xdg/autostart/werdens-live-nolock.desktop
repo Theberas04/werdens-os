@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Werdens OS — geen vergrendeling in de live-sessie
+Comment=Zet het vergrendelscherm uit zolang we van de live-media draaien
+Exec=werdens-live-nolock
+Icon=werdens
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

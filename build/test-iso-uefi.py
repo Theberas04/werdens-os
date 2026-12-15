@@ -196,11 +196,44 @@ def wait_for_graphical_display(monitor: socket.socket, out: Path,
     raise SystemExit(f"De grafische omgeving kwam niet op binnen {timeout} seconden")
 
 
+# QEMU's `sendkey` neemt toetsnamen, geen tekst. Deze tabel vertaalt de tekens
+# die in de test voorkomen; letters en cijfers gaan gewoon op hun eigen naam.
+KEY_NAMES = {" ": "spc", "/": "slash", "-": "minus", ".": "dot", ",": "comma"}
+
+
+def key_sequence(text: str) -> str:
+    keys = []
+    for character in text:
+        if character.isalnum():
+            keys.append(character.lower())
+        elif character in KEY_NAMES:
+            keys.append(KEY_NAMES[character])
+        else:
+            raise ValueError(f"kan {character!r} niet als toetsaanslag versturen")
+    return "-".join(keys)
+
+
+def send_text(monitor: socket.socket, text: str) -> None:
+    command(monitor, "sendkey " + key_sequence(text), 1)
+
+
+def capture(monitor: socket.socket, out: Path, stem: str) -> Path:
+    ppm = out / f"{stem}.ppm"
+    command(monitor, f"screendump {ppm}", 3)
+    if not ppm.is_file() or ppm.stat().st_size < 100_000:
+        raise SystemExit(f"QEMU leverde geen bruikbare schermafbeelding voor {stem}")
+    png = out / f"{stem}.png"
+    ppm_to_png(ppm, png)
+    ppm.unlink()
+    print(f"schermafbeelding: {png}", flush=True)
+    return png
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("iso", type=Path)
     parser.add_argument("output_dir", type=Path)
-    parser.add_argument("--wait-seconds", type=int, default=720)
+    parser.add_argument("--wait-seconds", type=int, default=540)
     args = parser.parse_args()
 
     iso = args.iso.resolve()
@@ -249,33 +282,33 @@ def main() -> None:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)
                 wait_for_graphical_display(monitor, out, proc)
-                command(monitor, "sendkey shift", 2)
-                command(monitor, "sendkey shift", 2)
-                desktop_ppm = out / "werdens-os-desktop.ppm"
-                command(monitor, f"screendump {desktop_ppm}", 3)
-                if not desktop_ppm.is_file() or desktop_ppm.stat().st_size < 100_000:
-                    raise SystemExit("QEMU leverde geen bruikbare desktopscreenshot")
-                desktop = out / "werdens-os-desktop.png"
-                ppm_to_png(desktop_ppm, desktop)
+                desktop = capture(monitor, out, "werdens-os-desktop")
+
+                # Precies doen wat een gebruiker doet: de installer starten. Werkt de
+                # polkit-vrijstelling, dan komt Calamares op. Vraagt polkit om een
+                # wachtwoord, dan blijft er een wachtwoordvenster staan — en dat is
+                # nou juist het probleem dat gemeld werd.
                 command(monitor, "sendkey alt-f1", 4)
-                menu_ppm = out / "werdens-os-startmenu.ppm"
-                command(monitor, f"screendump {menu_ppm}", 3)
-                if not menu_ppm.is_file() or menu_ppm.stat().st_size < 100_000:
-                    raise SystemExit("QEMU leverde geen bruikbare startmenuscreenshot")
-                # Alleen ter informatie: het startmenu met toetsaanslagen openen is
-                # niet betrouwbaar genoeg om de hele bouw op te laten vallen.
+                send_text(monitor, "installeren")
+                time.sleep(3)
+                command(monitor, "sendkey ret", 2)
+                time.sleep(30)
+                installer = capture(monitor, out, "werdens-os-installer")
                 try:
-                    change_ratio = frame_difference_ratio(desktop_ppm, menu_ppm)
+                    changed = frame_difference_ratio(desktop, installer)
                 except ValueError as comparison:
-                    print(f"Startmenuvergelijking overgeslagen: {comparison}")
+                    print(f"Vergelijking bureaublad/installer overgeslagen: {comparison}")
                 else:
-                    print(f"Startmenuscherm verschilt {change_ratio:.2%} van het bureaublad")
-                desktop_ppm.unlink()
-                menu = out / "werdens-os-startmenu.png"
-                ppm_to_png(menu_ppm, menu)
-                menu_ppm.unlink()
+                    print(f"Het scherm na het starten van de installer verschilt {changed:.1%}")
+                command(monitor, "sendkey esc", 2)
+
+                # En vergrendelt de sessie nog? Ctrl+Alt+L is KDE's vergrendelsneltoets.
+                command(monitor, "sendkey ctrl-alt-l", 3)
+                time.sleep(6)
+                capture(monitor, out, "werdens-os-lock")
+
                 monitor.close()
-                print(f"UEFI-screenshots: {desktop} en {menu}")
+                print(f"UEFI-screenshots staan in {out}")
             finally:
                 if proc.poll() is None:
                     proc.terminate()

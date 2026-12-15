@@ -1,20 +1,21 @@
 #!/bin/sh
-# Werdens OS — de installer start in de live-sessie zonder wachtwoord.
+# Werdens OS — de live-sessie werkt zonder wachtwoord.
 #
-# De Debian-wrapper calamares-install-debian doet `pkexec calamares`. De
-# polkit-actie van Calamares staat op auth_admin, dus polkit vraagt om een
-# wachtwoord. De live-gebruiker heeft er geen, en Debian's eigen live-regel
-# (sudo_on_live.rules) geldt alleen voor leden van groep `sudo`. Zonder dat
-# lidmaatschap kan de installer dus nooit starten.
+# Twee dingen liepen mis op de live-media, en ze komen uit dezelfde oorzaak: de
+# live-sessie heeft geen wachtwoord, maar het systeem vroeg er wel een.
 #
-# Dit script draait alleen op de live-media (het systemd-onderdeel is al op
+#   1. `pkexec calamares` — de Debian-wrapper start Calamares zo, en de
+#      polkit-actie staat op auth_admin. Debian's eigen live-vrijstelling
+#      (sudo_on_live.rules) geldt alleen voor leden van groep `sudo`. Zonder
+#      dat lidmaatschap vraagt polkit om een wachtwoord en start de installer
+#      nooit.
+#   2. Het vergrendelscherm — Plasma vergrendelt standaard, ook na de
+#      slaapstand, en vraagt dan om datzelfde ontbrekende wachtwoord.
+#
+# Dit script draait alleen op de live-media (het systemd-onderdeel is op
 # `boot=live` voorwaardelijk gesteld; de controle hier is een tweede slot op de
-# deur) en zet twee dingen recht:
-#   1. de live-gebruiker in groep `sudo`, en
-#   2. een polkit-regel die de live-gebruiker zonder authenticatie laat werken.
-#
-# Op een geïnstalleerd systeem draait dit nooit, dus daar blijft het gewoon om
-# een wachtwoord vragen.
+# deur). Op een geïnstalleerd systeem gebeurt er dus niets en blijft het
+# wachtwoord gewoon in gebruik.
 set -e
 
 grep -qw 'boot=live' /proc/cmdline 2>/dev/null || exit 0
@@ -26,10 +27,18 @@ for _parameter in $(cat /proc/cmdline); do
     esac
 done
 
-# 1. Groepslidmaatschap, zodat Debian's eigen live-regel ook klopt.
-if id "$user" >/dev/null 2>&1; then
-    adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
-fi
+# 1. De live-gebruiker in groep `sudo`. De gebruiker wordt door live-config
+#    gemaakt; die kan nog bezig zijn, dus even wachten in plaats van aannemen
+#    dat hij er al is.
+tries=0
+while [ "$tries" -lt 30 ]; do
+    if id "$user" >/dev/null 2>&1; then
+        adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
+        break
+    fi
+    tries=$((tries + 1))
+    sleep 1
+done
 
 # 2. De polkit-regel die de installer zonder wachtwoord laat starten.
 mkdir -p /etc/polkit-1/rules.d
@@ -41,6 +50,16 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
 });
+EOF
+
+# 3. Het vergrendelscherm uit, systeembreed en vóór de sessie begint. Een
+#    instelling in het huis van de gebruiker zetten we ook, maar die arriveert
+#    pas als de sessie al loopt; KDE heeft zijn configuratie dan al gelezen.
+mkdir -p /etc/xdg
+cat >/etc/xdg/kscreenlockerrc <<'EOF'
+[Daemon]
+Autolock=false
+LockOnResume=false
 EOF
 
 exit 0

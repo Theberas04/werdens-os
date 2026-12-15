@@ -19,7 +19,8 @@ PERMANENT_RULE = BASE / "etc/polkit-1/rules.d/49-werdens-live-installer.rules"
 if not SCRIPT.is_file():
     raise SystemExit(f"{SCRIPT} ontbreekt: pkexec blijft dan om een wachtwoord vragen")
 script = SCRIPT.read_text(encoding="utf-8")
-for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d", "sudo"):
+for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
+               "adduser \"$user\" sudo", "/etc/xdg/kscreenlockerrc", "Autolock=false"):
     if needle not in script:
         raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt")
 

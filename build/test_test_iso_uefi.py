@@ -35,6 +35,12 @@ class BootSequenceTests(unittest.TestCase):
             self.assertEqual(MODULE.frame_difference_ratio(first, first), 0.0)
             self.assertEqual(MODULE.frame_difference_ratio(first, second), 0.5)
 
+    def test_key_sequence_translates_text_for_the_qemu_monitor(self):
+        self.assertEqual(MODULE.key_sequence("installeren"), "i-n-s-t-a-l-l-e-r-e-n")
+        self.assertEqual(MODULE.key_sequence("ls /etc/xdg"), "l-s-spc-slash-e-t-c-slash-x-d-g")
+        with self.assertRaises(ValueError):
+            MODULE.key_sequence("&")
+
     def test_display_is_ready_only_after_the_graphical_screen(self):
         self.assertFalse(MODULE.display_is_ready(640, 480))
         self.assertTrue(MODULE.display_is_ready(800, 600))

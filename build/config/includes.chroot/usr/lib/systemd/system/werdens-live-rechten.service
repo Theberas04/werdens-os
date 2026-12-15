@@ -1,7 +1,7 @@
 [Unit]
 Description=Werdens OS: rechten in de live-sessie (installer zonder wachtwoord)
 ConditionKernelCommandLine=boot=live
-After=polkit.service
+After=polkit.service live-config.service
 Before=display-manager.service
 Wants=polkit.service
 

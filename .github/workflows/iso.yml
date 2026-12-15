@@ -129,7 +129,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
 
       - name: Live-ISO echt opstarten in een UEFI-VM
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: |
           python3 build/test-iso-uefi.py build/live-image-amd64.hybrid.iso build/uefi-screenshots
 

@@ -154,10 +154,14 @@ def wait_for_live_desktop(process: subprocess.Popen[bytes], seconds: int) -> Non
 
 
 def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], seconds: int,
-                      boot_menu_delay: int = 12) -> None:
-    # GRUB waits at the default Werdens OS entry; explicitly start it before the boot wait.
-    time.sleep(boot_menu_delay)
-    command(monitor, "sendkey ret", 2)
+                      boot_menu_attempts: int = 8, interval: int = 15) -> None:
+    # GRUB wacht op de standaard Werdens OS-regel. Wanneer het menu verschijnt is
+    # niet precies te voorspellen (de firmware start traag onder emulatie), dus
+    # drukken we een tijdje met tussenpozen op Enter in plaats van één keer op
+    # het "juiste" moment. Enter in een al gestarte sessie doet niets kwaad.
+    for _ in range(boot_menu_attempts):
+        time.sleep(interval)
+        command(monitor, "sendkey ret", 1)
     wait_for_live_desktop(process, seconds)
 
 
@@ -173,14 +177,16 @@ def display_is_ready(width: int, height: int) -> bool:
 
 def wait_for_graphical_display(monitor: socket.socket, out: Path,
                                process: subprocess.Popen[bytes],
-                               timeout: int = 600, poll: int = 15) -> None:
+                               timeout: int = 900, poll: int = 15) -> None:
     deadline = time.monotonic() + timeout
     probe = out / "display-probe.ppm"
+    rounds = 0
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise SystemExit(
                 f"QEMU stopte tijdens het wachten op het bureaublad (exit {process.returncode})"
             )
+        rounds += 1
         command(monitor, f"screendump {probe}", 3)
         width, height = 0, 0
         if probe.is_file():
@@ -192,6 +198,12 @@ def wait_for_graphical_display(monitor: socket.socket, out: Path,
             print(f"Grafisch scherm actief: {width}x{height}", flush=True)
             probe.unlink(missing_ok=True)
             return
+        # Bewaar af en toe een tussenstand: mislukt de test, dan is in het
+        # artifact te zien waar de VM bleef steken.
+        if rounds % 4 == 0:
+            snapshot = out / f"wacht-{rounds:02d}.png"
+            ppm_to_png(probe, snapshot)
+            print(f"nog geen grafisch scherm ({width}x{height}) — {snapshot}", flush=True)
         time.sleep(poll)
     raise SystemExit(f"De grafische omgeving kwam niet op binnen {timeout} seconden")
 

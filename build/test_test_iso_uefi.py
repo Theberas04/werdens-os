@@ -41,6 +41,21 @@ class BootSequenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             MODULE.key_sequence("&")
 
+    def test_console_probe_types_the_right_commands(self):
+        typed, captures = [], []
+        old_command, old_capture, old_send = MODULE.command, MODULE.capture, MODULE.send_text
+        MODULE.command = lambda monitor, text, delay=1: typed.append(text)
+        MODULE.capture = lambda monitor, out, stem: captures.append(stem)
+        MODULE.send_text = lambda monitor, text: typed.append(f"TEXT:{text}")
+        try:
+            MODULE.text_console_probe(object(), object(), "user")
+        finally:
+            MODULE.command, MODULE.capture, MODULE.send_text = old_command, old_capture, old_send
+        self.assertIn("TEXT:user", typed)
+        self.assertIn("TEXT:pkexec true", typed)
+        self.assertIn("TEXT:systemctl is-active werdens-live-rechten", typed)
+        self.assertIn("tty-4-polkit", captures)
+
     def test_display_is_ready_only_after_the_graphical_screen(self):
         self.assertFalse(MODULE.display_is_ready(640, 480))
         self.assertTrue(MODULE.display_is_ready(800, 600))

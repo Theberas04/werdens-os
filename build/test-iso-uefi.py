@@ -229,6 +229,28 @@ def send_text(monitor: socket.socket, text: str) -> None:
     command(monitor, "sendkey " + key_sequence(text), 1)
 
 
+def text_console_probe(monitor: socket.socket, out: Path, user: str = "user") -> None:
+    """Log in op een tekstconsole en toon de rechten- en polkit-toestand.
+
+    De grafische sessie in de VM wordt soms geblokkeerd door een vastgelopen
+    venster (KWallet), waardoor het startmenu niet opent. Via een tekstconsole
+    is wel te zien of de live-gebruiker in groep sudo zit en of `pkexec` zonder
+    wachtwoord werkt — precies wat de installer nodig heeft.
+    """
+    command(monitor, "sendkey ctrl-alt-f3", 3)
+    capture(monitor, out, "tty-1-login")
+    send_text(monitor, user)
+    command(monitor, "sendkey ret", 3)
+    command(monitor, "sendkey ret", 6)
+    capture(monitor, out, "tty-2-ingelogd")
+    for stem, line in (("tty-3-id", "id"),
+                       ("tty-4-polkit", "pkexec true"),
+                       ("tty-5-onderdeel", "systemctl is-active werdens-live-rechten")):
+        send_text(monitor, line)
+        command(monitor, "sendkey ret", 4)
+        capture(monitor, out, stem)
+
+
 def capture(monitor: socket.socket, out: Path, stem: str) -> Path:
     """Schermafbeelding maken en als PNG bewaren; geeft het PPM-pad terug.
 
@@ -306,30 +328,26 @@ def main() -> None:
                 # Precies doen wat een gebruiker doet: de installer starten. Werkt de
                 # polkit-vrijstelling, dan komt Calamares op. Vraagt polkit om een
                 # wachtwoord, dan blijft er een wachtwoordvenster staan — en dat is
-                # nou juist het probleem dat gemeld werd. De eerste poging kan op
-                # een crashvenster stuklopen, dus er is een tweede met een andere
-                # sneltoets voor het startmenu.
-                for attempt, launcher in enumerate(("alt-f1", "meta_l"), start=1):
-                    command(monitor, f"sendkey {launcher}", 5)
-                    send_text(monitor, "installeren")
-                    time.sleep(3)
-                    command(monitor, "sendkey ret", 2)
-                    time.sleep(25)
-                    installer_ppm = capture(monitor, out, f"werdens-os-installer-{attempt}")
-                    try:
-                        changed = frame_difference_ratio(desktop_ppm, installer_ppm)
-                    except ValueError as comparison:
-                        print(f"Vergelijking overgeslagen: {comparison}")
-                        changed = None
-                    if changed is None:
-                        break
-                    print(f"Poging {attempt} ({launcher}): scherm verschilt {changed:.1%}")
-                    if changed > 0.02:
-                        break
-                    command(monitor, "sendkey esc", 2)
+                # nou juist het probleem dat gemeld werd.
+                command(monitor, "sendkey alt-f1", 5)
+                send_text(monitor, "installeren")
+                time.sleep(3)
+                command(monitor, "sendkey ret", 2)
+                time.sleep(25)
+                installer_ppm = capture(monitor, out, "werdens-os-installer")
+                try:
+                    changed = frame_difference_ratio(desktop_ppm, installer_ppm)
+                except ValueError as comparison:
+                    print(f"Vergelijking overgeslagen: {comparison}")
+                else:
+                    print(f"Het scherm na het starten van de installer verschilt {changed:.1%}")
                 command(monitor, "sendkey esc", 2)
 
-                # En vergrendelt de sessie nog? Ctrl+Alt+L is KDE's vergrendelsneltoets.
+                # En de rechtenkant hard controleren, buiten de grafische sessie om.
+                text_console_probe(monitor, out)
+
+                # Terug naar de grafische sessie: vergrendelt hij nog?
+                command(monitor, "sendkey ctrl-alt-f1", 5)
                 command(monitor, "sendkey ctrl-alt-l", 3)
                 time.sleep(8)
                 lock_ppm = capture(monitor, out, "werdens-os-lock")

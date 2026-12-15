@@ -230,15 +230,19 @@ def send_text(monitor: socket.socket, text: str) -> None:
 
 
 def capture(monitor: socket.socket, out: Path, stem: str) -> Path:
+    """Schermafbeelding maken en als PNG bewaren; geeft het PPM-pad terug.
+
+    Het PPM blijft staan zodat er nog mee gerekend kan worden; de aanroeper
+    ruimt het op.
+    """
     ppm = out / f"{stem}.ppm"
     command(monitor, f"screendump {ppm}", 3)
     if not ppm.is_file() or ppm.stat().st_size < 100_000:
         raise SystemExit(f"QEMU leverde geen bruikbare schermafbeelding voor {stem}")
     png = out / f"{stem}.png"
     ppm_to_png(ppm, png)
-    ppm.unlink()
     print(f"schermafbeelding: {png}", flush=True)
-    return png
+    return ppm
 
 
 def main() -> None:
@@ -294,7 +298,7 @@ def main() -> None:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)
                 wait_for_graphical_display(monitor, out, proc)
-                desktop = capture(monitor, out, "werdens-os-desktop")
+                desktop_ppm = capture(monitor, out, "werdens-os-desktop")
 
                 # Precies doen wat een gebruiker doet: de installer starten. Werkt de
                 # polkit-vrijstelling, dan komt Calamares op. Vraagt polkit om een
@@ -305,9 +309,9 @@ def main() -> None:
                 time.sleep(3)
                 command(monitor, "sendkey ret", 2)
                 time.sleep(30)
-                installer = capture(monitor, out, "werdens-os-installer")
+                installer_ppm = capture(monitor, out, "werdens-os-installer")
                 try:
-                    changed = frame_difference_ratio(desktop, installer)
+                    changed = frame_difference_ratio(desktop_ppm, installer_ppm)
                 except ValueError as comparison:
                     print(f"Vergelijking bureaublad/installer overgeslagen: {comparison}")
                 else:
@@ -319,6 +323,8 @@ def main() -> None:
                 time.sleep(6)
                 capture(monitor, out, "werdens-os-lock")
 
+                for leftover in out.glob("*.ppm"):
+                    leftover.unlink(missing_ok=True)
                 monitor.close()
                 print(f"UEFI-screenshots staan in {out}")
             finally:

@@ -5,14 +5,13 @@
 
 ## Bureaublad: KDE Plasma, zoals afgesproken.
 kde-plasma-desktop
-kde-standard
 sddm
 # Niet sddm-theme-debian-breeze: die variant zet het Debian-schild als
 # standaardavatar op het inlogscherm.
 sddm-theme-breeze
 plymouth
-plymouth-themes
-# Huisstijl-lettertype. Zonder dit valt Plasma terug op Noto Sans.
+# plymouth-themes laat alle Debian-thema's mee (tientallen megabytes); het
+# Werdens-thema zit al in de image.
 fonts-inter
 plasma-nm
 plasma-pa
@@ -35,8 +34,12 @@ calamares-settings-debian
 parted
 gparted
 
-## Kantoor: LibreOffice als vangnet tot de Werdens Media-apps stabiel zijn.
-libreoffice
+## Kantoor: alleen de drie onderdelen die als vangnet dienen naast de Werdens
+## Media-apps. De volledige suite sleept draw, base en math mee — honderden
+## megabytes die hier niemand gebruikt.
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
 libreoffice-l10n-nl
 libreoffice-kf6
 fonts-liberation
@@ -63,7 +66,6 @@ espeak-ng
 # herverdeling — Chromium wel. Ze delen dezelfde engine, dus elke site die in
 # Chrome werkt, werkt hier ook.
 chromium
-chromium-l10n
 thunderbird
 vlc
 gwenview
@@ -74,15 +76,15 @@ curl
 wget
 git
 nano
-vim
 unzip
 zip
 rsync
 locales
 sudo
-fonts-noto
+# De volledige Noto-set is honderden megabytes; de kern-set dekt de talen die
+# hier gebruikt worden.
+fonts-noto-core
 fonts-noto-color-emoji
-firmware-linux
 firmware-iwlwifi
 firmware-realtek
 firmware-atheros

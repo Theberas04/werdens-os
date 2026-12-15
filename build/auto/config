@@ -29,7 +29,7 @@ set -- \
   --linux-flavours "amd64" \
   --linux-packages "linux-image" \
   --apt-indices false \
-  --apt-recommends true \
+  --apt-recommends false \
   --firmware-binary true \
   --firmware-chroot true \
   --initsystem systemd \
@@ -38,6 +38,12 @@ set -- \
   --mirror-chroot "http://deb.debian.org/debian/" \
   --mirror-binary "http://deb.debian.org/debian/" \
   --security false
+
+if printf '%s' "$HELP" | grep -q -- '--compression-options'; then
+  # Een groter squashfs-blok comprimeert iets beter; met xz en de x86-filter
+  # scheelt dat een paar procent op het geheel.
+  set -- "$@" --compression-options "-b 1M -Xbcj x86"
+fi
 
 if printf '%s' "$HELP" | grep -q -- '--bootloaders'; then
   set -- "$@" --bootloaders "syslinux,grub-efi"

@@ -1,0 +1,109 @@
+name: Diagnose Werdens OS image
+
+# Snijdt de gebouwde ISO open en laat de onderdelen zien die bepalen of de
+# installer start en of er ergens een wachtwoord gevraagd wordt: de
+# desktop-entry, de Debian-wrapper, sudoers, polkit en live-config.
+#
+#   gh workflow run diagnose-image.yml -f iso_run_id=49403218492
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: "Run-ID van de ISO-build met artifact werdens-os-iso"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  diagnose:
+    name: image-diagnose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bestaande ISO ophalen
+        uses: actions/download-artifact@v4
+        with:
+          name: werdens-os-iso
+          run-id: ${{ inputs.iso_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: iso
+
+      - name: Hulpmiddelen installeren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools xorriso
+
+      - name: Squashfs uit de ISO halen
+        run: |
+          iso="$(ls -1 iso/live-image-*.hybrid.iso | head -1)"
+          xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs fs.squashfs
+          ls -lh fs.squashfs
+
+      - name: Installer-snelkoppeling in de image
+        run: |
+          echo '=== /usr/share/applications/calamares-install-debian.desktop ==='
+          unsquashfs -cat fs.squashfs usr/share/applications/calamares-install-debian.desktop 2>/dev/null || echo '(bestand ontbreekt)'
+          echo
+          echo '=== alle calamares-desktopbestanden ==='
+          unsquashfs -ll fs.squashfs usr/share/applications 2>/dev/null | grep -i calamares || echo '(geen)'
+          echo
+          echo '=== bestaat het programma? ==='
+          for p in usr/bin/calamares usr/bin/calamares-install-debian usr/bin/calamares-install-debian-remove; do
+            printf '%-45s ' "$p"
+            if unsquashfs -ll fs.squashfs "$p" >/dev/null 2>&1; then unsquashfs -ll fs.squashfs "$p"; else echo ONTBREEKT; fi
+          done
+
+      - name: De Debian-wrapper
+        run: |
+          echo '=== inhoud van de wrapper ==='
+          for p in usr/bin/calamares-install-debian usr/lib/calamares-install-debian bin/calamares-install-debian; do
+            if unsquashfs -ll fs.squashfs "$p" >/dev/null 2>&1; then
+              echo "--- $p ---"
+              unsquashfs -cat fs.squashfs "$p"
+            fi
+          done
+          echo
+          echo '=== welk commando lost de desktop-entry op? ==='
+          entry="$(unsquashfs -cat fs.squashfs usr/share/applications/calamares-install-debian.desktop 2>/dev/null | grep -E '^Exec=' | head -1)"
+          echo "desktop Exec: $entry"
+          cmd="$(printf '%s' "$entry" | sed -e 's/^Exec=//' -e 's/ %.*//' -e 's/^env //')"
+          echo "opgezocht commando: $cmd"
+          for d in usr/bin usr/sbin bin sbin usr/local/bin usr/lib/calamares; do
+            unsquashfs -ll fs.squashfs "$d" 2>/dev/null | awk -v c="$cmd" '$NF==c || $NF ~ ("/" c "$") {print "GEVONDEN: " $0}'
+          done
+
+      - name: Wachtwoord- en rechtenhuishouding
+        run: |
+          echo '=== /etc/sudoers.d ==='
+          unsquashfs -ll fs.squashfs etc/sudoers.d 2>/dev/null || echo '(geen map)'
+          for f in $(unsquashfs -ll fs.squashfs etc/sudoers.d 2>/dev/null | awk '/^-/{print $NF}'); do
+            echo "--- $f ---"; unsquashfs -cat fs.squashfs "etc/sudoers.d/$f" 2>/dev/null
+          done
+          echo
+          echo '=== sudo-groep in /etc/group ==='
+          unsquashfs -cat fs.squashfs etc/group | grep -E '^(sudo|wheel|adm|users):' || true
+          echo
+          echo '=== polkit-regels ==='
+          unsquashfs -ll fs.squashfs etc/polkit-1/rules.d 2>/dev/null || echo '(geen map)'
+          for f in $(unsquashfs -ll fs.squashfs etc/polkit-1/rules.d 2>/dev/null | awk '/^-/{print $NF}'); do
+            echo "--- $f ---"; unsquashfs -cat fs.squashfs "etc/polkit-1/rules.d/$f" 2>/dev/null
+          done
+          echo
+          echo '=== live-config: hoe wordt de live-gebruiker gemaakt? ==='
+          unsquashfs -ll fs.squashfs lib/live/config 2>/dev/null | head -40 || echo '(geen lib/live/config)'
+          echo
+          echo '=== live-config: userscript dat wachtwoorden/sudo zet ==='
+          for f in $(unsquashfs -ll fs.squashfs lib/live/config 2>/dev/null | awk '/^-/{print $NF}' | grep -iE 'user|pass|sudo'); do
+            echo "--- lib/live/config/$f ---"
+            unsquashfs -cat fs.squashfs "lib/live/config/$f" 2>/dev/null | grep -nEi 'passwd|chpasswd|NOPASSWD|sudo|password|adduser|usermod' | head -30
+          done
+          echo
+          echo '=== SDDM-config in de image ==='
+          unsquashfs -cat fs.squashfs etc/sddm.conf.d/10-werdens.conf 2>/dev/null || echo '(geen)'

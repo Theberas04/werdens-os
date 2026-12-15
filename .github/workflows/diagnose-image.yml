@@ -171,3 +171,27 @@ jobs:
             cat "root/usr/lib/live/config/$f" 2>&1
             echo
           done
+
+      - name: Hoe komt de live-gebruiker aan zijn instellingen?
+        run: |
+          set +e
+          [ -d root ] || unsquashfs -d root fs.squashfs >/dev/null 2>&1
+          echo '=== /etc/skel ==='
+          find root/etc/skel -maxdepth 3 2>/dev/null | head -40
+          echo
+          echo '=== skel-bestanden die iets over vergrendelen zeggen ==='
+          grep -rl 'kscreenlocker\|Autolock' root/etc/skel 2>/dev/null || echo '(niets in skel)'
+          echo
+          echo '=== look-and-feel-standaarden die iets over vergrendelen zeggen ==='
+          for f in $(grep -rl 'kscreenlocker\|Autolock' root/usr/share/plasma/look-and-feel 2>/dev/null); do
+            echo "--- $f ---"; cat "$f"
+          done
+          echo '(geen uitvoer = de look-and-feel zet hier niets over)'
+          echo
+          echo '=== beschikbare sessies ==='
+          ls root/usr/share/xsessions 2>/dev/null
+          ls root/usr/share/wayland-sessions 2>/dev/null
+          echo
+          echo '=== SDDM-instellingen ==='
+          cat root/etc/sddm.conf 2>/dev/null
+          ls root/etc/sddm.conf.d 2>/dev/null && cat root/etc/sddm.conf.d/* 2>/dev/null

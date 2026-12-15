@@ -1,0 +1,18 @@
+#!/bin/sh
+# Werdens OS — het live-rechtenonderdeel aanzetten en de hulpscripts
+# uitvoerbaar maken.
+#
+# De uitvoerbitjes van bestanden die via includes.chroot in de image komen
+# blijven niet altijd staan, en een systemd-onderdeel is pas actief als het in
+# multi-user.target.wants staat.
+set -e
+
+chmod 0755 /usr/bin/werdens-live-rechten 2>/dev/null || true
+
+install -d /etc/systemd/system/multi-user.target.wants
+ln -sfn /usr/lib/systemd/system/werdens-live-rechten.service \
+        /etc/systemd/system/multi-user.target.wants/werdens-live-rechten.service
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload 2>/dev/null || true
+fi

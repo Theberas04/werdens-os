@@ -83,6 +83,9 @@ jobs:
       - name: Live-sessie zonder vergrendeling controleren
         run: python3 build/test-live-nolock.py
 
+      - name: Installer zonder wachtwoord in de live-sessie controleren
+        run: python3 build/test-live-rechten.py
+
       - name: UEFI-smoketest regressietest
         run: python3 -m unittest build/test_test_iso_uefi.py -v
 

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Werdens OS — de installer start in de live-sessie zonder wachtwoord.
+#
+# De Debian-wrapper calamares-install-debian doet `pkexec calamares`. De
+# polkit-actie van Calamares staat op auth_admin, dus polkit vraagt om een
+# wachtwoord. De live-gebruiker heeft er geen, en Debian's eigen live-regel
+# (sudo_on_live.rules) geldt alleen voor leden van groep `sudo`. Zonder dat
+# lidmaatschap kan de installer dus nooit starten.
+#
+# Dit script draait alleen op de live-media (het systemd-onderdeel is al op
+# `boot=live` voorwaardelijk gesteld; de controle hier is een tweede slot op de
+# deur) en zet twee dingen recht:
+#   1. de live-gebruiker in groep `sudo`, en
+#   2. een polkit-regel die de live-gebruiker zonder authenticatie laat werken.
+#
+# Op een geïnstalleerd systeem draait dit nooit, dus daar blijft het gewoon om
+# een wachtwoord vragen.
+set -e
+
+grep -qw 'boot=live' /proc/cmdline 2>/dev/null || exit 0
+
+user="${LIVE_USERNAME:-user}"
+for _parameter in $(cat /proc/cmdline); do
+    case "${_parameter}" in
+        live-config.username=*|username=*) user="${_parameter#*username=}" ;;
+    esac
+done
+
+# 1. Groepslidmaatschap, zodat Debian's eigen live-regel ook klopt.
+if id "$user" >/dev/null 2>&1; then
+    adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
+fi
+
+# 2. De polkit-regel die de installer zonder wachtwoord laat starten.
+mkdir -p /etc/polkit-1/rules.d
+cat >/etc/polkit-1/rules.d/49-werdens-live-installer.rules <<EOF
+// Werdens OS — alleen op de live-media.
+// De live-sessie heeft geen wachtwoord; vraag er dan ook niet om.
+polkit.addRule(function(action, subject) {
+    if (subject.local && subject.active && subject.user === "$user") {
+        return polkit.Result.YES;
+    }
+});
+EOF
+
+exit 0

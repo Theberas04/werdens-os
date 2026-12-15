@@ -1,0 +1,14 @@
+[Unit]
+Description=Werdens OS: rechten in de live-sessie (installer zonder wachtwoord)
+ConditionKernelCommandLine=boot=live
+After=polkit.service
+Before=display-manager.service
+Wants=polkit.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/werdens-live-rechten
+
+[Install]
+WantedBy=multi-user.target

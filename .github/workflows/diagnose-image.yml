@@ -126,3 +126,31 @@ jobs:
           echo
           echo '=== live-config: welk script zet de live-gebruiker? ==='
           unsquashfs -ll fs.squashfs lib/live/config 2>/dev/null | awk '/^-/{print $NF}'
+
+      - name: Volledige rootfs doorspitten
+        run: |
+          set +e
+          unsquashfs -d root fs.squashfs >/dev/null 2>&1
+          echo '=== waar staat live-config? ==='
+          ls -d root/lib/live root/usr/lib/live 2>&1
+          ls root/lib/live/config 2>&1 | head -60
+          ls root/usr/lib/live/config 2>&1 | head -60
+          echo
+          echo '=== NOPASSWD ergens in de rootfs ==='
+          grep -rn 'NOPASSWD' root/etc root/lib root/usr/lib 2>/dev/null | head -20
+          echo '(geen uitvoer = nergens NOPASSWD)'
+          echo
+          echo '=== /etc/passwd ==='
+          cat root/etc/passwd
+          echo
+          echo '=== polkit standaardregel ==='
+          cat root/usr/share/polkit-1/rules.d/50-default.rules 2>&1
+          echo
+          echo '=== calamares polkit-actie ==='
+          cat root/usr/share/polkit-1/actions/com.github.calamares.calamares.policy 2>&1
+          echo
+          echo '=== live-config componenten rond gebruiker/sudo ==='
+          for f in $(ls root/usr/lib/live/config 2>/dev/null | grep -iE 'user|sudo|passwd|root'); do
+            echo "--- $f ---"
+            cat "root/usr/lib/live/config/$f"
+          done

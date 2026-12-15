@@ -150,7 +150,8 @@ jobs:
           cat root/usr/share/polkit-1/actions/com.github.calamares.calamares.policy 2>&1
           echo
           echo '=== live-config componenten rond gebruiker/sudo ==='
-          for f in $(ls root/usr/lib/live/config 2>/dev/null | grep -iE 'user|sudo|passwd|root'); do
+          for f in 0030-user-setup 0030-live-debconfig_passwd 0040-sudo 1080-policykit; do
             echo "--- $f ---"
-            cat "root/usr/lib/live/config/$f"
+            cat "root/usr/lib/live/config/$f" 2>&1
+            echo
           done

@@ -169,10 +169,28 @@ def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], 
 # not initialized the display (yet)". De grafische sessie komt pas op 800x600 of
 # groter. Op een vaste wachttijd vertrouwen ging mis toen een VM langzamer was.
 READY_MIN_WIDTH = 800
+# Een bureaublad heeft veel kleuren; de opstarttekst op een console heeft er
+# twee (zwart en wit) en een leeg scherm één. Op alleen de schermbreedte
+# vertrouwen ging mis: de framebuffer staat al op 1280x800 voordat de sessie
+# begint, waardoor de test een zwart scherm als bureaublad aanzag.
+READY_MIN_COLOURS = 24
 
 
 def display_is_ready(width: int, height: int) -> bool:
     return width >= READY_MIN_WIDTH
+
+
+def count_colours(pixels: bytes, limit: int = READY_MIN_COLOURS) -> int:
+    seen = set()
+    for index in range(0, len(pixels) - 2, 3 * 5):
+        seen.add(pixels[index:index + 3])
+        if len(seen) >= limit:
+            break
+    return len(seen)
+
+
+def frame_is_desktop(width: int, height: int, pixels: bytes) -> bool:
+    return display_is_ready(width, height) and count_colours(pixels) >= READY_MIN_COLOURS
 
 
 def wait_for_graphical_display(monitor: socket.socket, out: Path,
@@ -188,13 +206,13 @@ def wait_for_graphical_display(monitor: socket.socket, out: Path,
             )
         rounds += 1
         command(monitor, f"screendump {probe}", 3)
-        width, height = 0, 0
+        width, height, pixels = 0, 0, b""
         if probe.is_file():
             try:
-                width, height, _ = read_ppm_pixels(probe)
+                width, height, pixels = read_ppm_pixels(probe)
             except SystemExit:
-                width, height = 0, 0
-        if display_is_ready(width, height):
+                width, height, pixels = 0, 0, b""
+        if frame_is_desktop(width, height, pixels):
             print(f"Grafisch scherm actief: {width}x{height}", flush=True)
             probe.unlink(missing_ok=True)
             return

@@ -57,6 +57,21 @@ class BootSequenceTests(unittest.TestCase):
         self.assertIn("TEXT:systemctl is-active werdens-live-rechten", typed)
         self.assertIn("tty-4-polkit", captures)
 
+    def test_frame_is_desktop_needs_a_rendered_screen(self):
+        black = b"\x00\x00\x00" * (800 * 600)
+        self.assertEqual(MODULE.count_colours(black), 1)
+        self.assertFalse(MODULE.frame_is_desktop(800, 600, black))
+
+        boot_text = b"".join(b"\x00\x00\x00" if index % 2 else b"\xff\xff\xff"
+                             for index in range(800 * 600))
+        self.assertLess(MODULE.count_colours(boot_text), MODULE.READY_MIN_COLOURS)
+        self.assertFalse(MODULE.frame_is_desktop(800, 600, boot_text))
+
+        desktop = b"".join(bytes(((index * 7) % 256, (index * 13) % 256, (index * 29) % 256))
+                           for index in range(800 * 600))
+        self.assertTrue(MODULE.frame_is_desktop(800, 600, desktop))
+        self.assertFalse(MODULE.frame_is_desktop(640, 480, desktop))
+
     def test_display_is_ready_only_after_the_graphical_screen(self):
         self.assertFalse(MODULE.display_is_ready(640, 480))
         self.assertTrue(MODULE.display_is_ready(800, 600))

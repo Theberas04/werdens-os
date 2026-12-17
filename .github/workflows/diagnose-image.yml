@@ -213,11 +213,13 @@ jobs:
           echo '=== resultaat van het script ==='
           sudo chroot root id user
           sudo chroot root id user | grep -q '(sudo)' || { echo 'FOUT: gebruiker zit niet in groep sudo'; exit 1; }
-          test -f root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: polkit-regel ontbreekt'; exit 1; }
-          grep -q 'polkit.Result.YES' root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: regel geeft geen vrijstelling'; exit 1; }
-          grep -q 'Autolock=false' root/etc/xdg/kscreenlockerrc || { echo 'FOUT: systeembrede vergrendelingsinstelling ontbreekt'; exit 1; }
-          grep -q 'Autolock=false' root/home/user/.config/kscreenlockerrc || { echo 'FOUT: instelling in het huis van de gebruiker ontbreekt'; exit 1; }
-          if ls root/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet.uit >/dev/null 2>&1 || ls root/usr/libexec/kscreenlocker_greet.uit >/dev/null 2>&1; then
+          # Deze bestanden zijn door het script als root aangemaakt; lezen kan
+          # alleen met sudo, anders meldt de controle onterecht dat ze missen.
+          sudo test -f root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: polkit-regel ontbreekt'; exit 1; }
+          sudo grep -q 'polkit.Result.YES' root/etc/polkit-1/rules.d/49-werdens-live-installer.rules || { echo 'FOUT: regel geeft geen vrijstelling'; exit 1; }
+          sudo grep -q 'Autolock=false' root/etc/xdg/kscreenlockerrc || { echo 'FOUT: systeembrede vergrendelingsinstelling ontbreekt'; exit 1; }
+          sudo grep -q 'Autolock=false' root/home/user/.config/kscreenlockerrc || { echo 'FOUT: instelling in het huis van de gebruiker ontbreekt'; exit 1; }
+          if sudo ls root/usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet.uit >/dev/null 2>&1 || sudo ls root/usr/libexec/kscreenlocker_greet.uit >/dev/null 2>&1; then
             echo 'Vergrendelaar weggehaald.'
           else
             echo 'FOUT: de vergrendelaar staat er nog'; exit 1

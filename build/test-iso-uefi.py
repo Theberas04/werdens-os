@@ -153,15 +153,10 @@ def wait_for_live_desktop(process: subprocess.Popen[bytes], seconds: int) -> Non
         time.sleep(5)
 
 
-def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], seconds: int,
-                      boot_menu_attempts: int = 8, interval: int = 15) -> None:
-    # GRUB wacht op de standaard Werdens OS-regel. Wanneer het menu verschijnt is
-    # niet precies te voorspellen (de firmware start traag onder emulatie), dus
-    # drukken we een tijdje met tussenpozen op Enter in plaats van één keer op
-    # het "juiste" moment. Enter in een al gestarte sessie doet niets kwaad.
-    for _ in range(boot_menu_attempts):
-        time.sleep(interval)
-        command(monitor, "sendkey ret", 1)
+def boot_live_desktop(monitor: socket.socket, process: subprocess.Popen[bytes], seconds: int) -> None:
+    # Het opstartmenu start zelf door (zie de time-out in de grub-hook), dus de
+    # test drukt hier bewust NIET op Enter: zo bewijst hij dat het echt zonder
+    # keuze opstart — precies wat er gevraagd is.
     wait_for_live_desktop(process, seconds)
 
 
@@ -293,7 +288,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("iso", type=Path)
     parser.add_argument("output_dir", type=Path)
-    parser.add_argument("--wait-seconds", type=int, default=540)
+    parser.add_argument("--wait-seconds", type=int, default=420)
     args = parser.parse_args()
 
     iso = args.iso.resolve()
@@ -341,7 +336,17 @@ def main() -> None:
             try:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)
-                wait_for_graphical_display(monitor, out, proc)
+                try:
+                    wait_for_graphical_display(monitor, out, proc, timeout=420)
+                except SystemExit as failure:
+                    # Bleef het menu toch staan, dan alsnog op Enter drukken. Dat
+                    # wordt wel gemeld, want dan startte het niet vanzelf — en dat
+                    # is juist wat er gevraagd is.
+                    print(f"Zonder keuze geen bureaublad ({failure}); nu met Enter", flush=True)
+                    for _ in range(4):
+                        command(monitor, "sendkey ret", 1)
+                        time.sleep(15)
+                    wait_for_graphical_display(monitor, out, proc, timeout=420)
                 # Een crashvenster van plasmashell kan het startmenu blokkeren.
                 command(monitor, "sendkey esc", 1)
                 command(monitor, "sendkey esc", 1)

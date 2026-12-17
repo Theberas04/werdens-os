@@ -19,6 +19,27 @@ for cfg in boot/grub/grub.cfg boot/grub/config.cfg boot/grub/loopback.cfg; do
         "$cfg"
 done
 
+# Automatisch doorstarten. live-build zet `timeout 0`, en in zowel GRUB als
+# syslinux betekent dat: oneindig wachten. Zonder time-out blijft het menu dus
+# staan tot iemand op Enter drukt. Tien seconden is genoeg om te kiezen en kort
+# genoeg om gewoon door te starten als je niets doet.
+TIMEOUT=10
+
+for cfg in boot/grub/grub.cfg boot/grub/config.cfg boot/grub/loopback.cfg; do
+    [ -f "$cfg" ] || continue
+    sed -i -E '/^[[:space:]]*set[[:space:]]+timeout=/d; /^[[:space:]]*set[[:space:]]+default=/d' "$cfg"
+    { printf 'set timeout=%s\nset default=0\n' "$TIMEOUT"; cat "$cfg"; } > "$cfg.werdens" && mv "$cfg.werdens" "$cfg"
+    echo "Werdens OS: time-out in $cfg"
+done
+
+for cfg in boot/syslinux/syslinux.cfg boot/syslinux/stdmenu.cfg; do
+    [ -f "$cfg" ] || continue
+    # syslinux rekent in tienden van seconden.
+    sed -i -E '/^[[:space:]]*timeout[[:space:]]+[0-9]+/d; /^[[:space:]]*prompt[[:space:]]+[0-9]+/d' "$cfg"
+    { printf 'timeout %s\nprompt 0\n' "$(( TIMEOUT * 10 ))"; cat "$cfg"; } > "$cfg.werdens" && mv "$cfg.werdens" "$cfg"
+    echo "Werdens OS: time-out in $cfg"
+done
+
 # Laat zien wat er nu staat, zodat een fout in de log meteen opvalt.
 grep -h '^menuentry' boot/grub/grub.cfg 2>/dev/null || true
 

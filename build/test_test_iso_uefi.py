@@ -12,18 +12,18 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BootSequenceTests(unittest.TestCase):
-    def test_default_grub_entry_is_started_before_desktop_wait(self):
+    def test_live_desktop_waits_without_pressing_keys(self):
         events = []
         old_command = MODULE.command
         old_wait = MODULE.wait_for_live_desktop
         MODULE.command = lambda monitor, text, delay=1: events.append(("key", text))
         MODULE.wait_for_live_desktop = lambda process, seconds: events.append(("wait", seconds))
         try:
-            MODULE.boot_live_desktop(object(), object(), 17, boot_menu_attempts=3, interval=0)
+            MODULE.boot_live_desktop(object(), object(), 17)
         finally:
             MODULE.command = old_command
             MODULE.wait_for_live_desktop = old_wait
-        self.assertEqual(events, [("key", "sendkey ret")] * 3 + [("wait", 17)])
+        self.assertEqual(events, [("wait", 17)])
 
     def test_frame_difference_ratio_counts_changed_pixels(self):
         header = b"P6\n2 1\n255\n"

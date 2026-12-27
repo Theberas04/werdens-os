@@ -1,0 +1,15 @@
+[Unit]
+Description=Werdens OS — schermafbeeldingen van de sessie zelf
+# Alleen als het opstarten erom vraagt; op een normale machine gebeurt er niets.
+ConditionKernelCommandLine=werdens.foto=1
+After=graphical.target systemd-user-sessions.service
+Wants=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/werdens-fotos
+# Mag niet blijven hangen als er iets misgaat; het is een hulpmiddel, geen dienst.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=graphical.target

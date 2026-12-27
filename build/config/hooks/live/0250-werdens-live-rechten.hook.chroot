@@ -8,10 +8,17 @@
 set -e
 
 chmod 0755 /usr/bin/werdens-live-rechten 2>/dev/null || true
+chmod 0755 /usr/bin/werdens-fotos 2>/dev/null || true
 
 install -d /etc/systemd/system/multi-user.target.wants
 ln -sfn /usr/lib/systemd/system/werdens-live-rechten.service \
         /etc/systemd/system/multi-user.target.wants/werdens-live-rechten.service
+
+# Het hulpmiddel voor schermafbeeldingen hangt aan graphical.target en wordt door
+# zijn eigen voorwaarde alleen gestart als het opstarten erom vraagt.
+install -d /etc/systemd/system/graphical.target.wants
+ln -sfn /usr/lib/systemd/system/werdens-fotos.service \
+        /etc/systemd/system/graphical.target.wants/werdens-fotos.service
 
 if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload 2>/dev/null || true

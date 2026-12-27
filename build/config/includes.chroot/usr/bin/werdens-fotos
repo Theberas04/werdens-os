@@ -1,0 +1,87 @@
+#!/bin/sh
+# Werdens OS — schermafbeeldingen van de sessie zelf.
+#
+# Waarom dit bestaat: op een virtuele machine zonder grafische kaart bevriest het
+# beeldscherm soms op een vroege frame. Schermafbeeldingen die van buitenaf worden
+# gemaakt (via de monitor van QEMU) laten dan het opstartmenu zien terwijl de
+# sessie allang loopt. Dit hulpmiddel draait ín de sessie en gebruikt het
+# schermprogramma van Plasma zelf, dus wat er gemaakt wordt is wat er staat.
+#
+# Het draait alleen als het opstarten `werdens.foto=1` meekreeg; op een normale
+# machine gebeurt er dus niets. De beelden worden naar `werdens.foto.doen` gestuurd
+# (standaard 10.0.2.2, de host gezien vanuit de machine).
+set -e
+
+grep -qw 'werdens.foto=1' /proc/cmdline 2>/dev/null || exit 0
+
+doen="10.0.2.2"
+poort="8000"
+gebruiker="user"
+for parameter in $(cat /proc/cmdline); do
+    case "$parameter" in
+        werdens.foto.doen=*) doen="${parameter#*=}" ;;
+        werdens.foto.poort=*) poort="${parameter#*=}" ;;
+        username=*|live-config.username=*) gebruiker="${parameter#*username=}" ;;
+    esac
+done
+
+uit="/run/werdens-fotos"
+mkdir -p "$uit"
+chmod 777 "$uit"
+
+# Wachten tot de sessie er is.
+tries=0
+while [ "$tries" -lt 120 ]; do
+    if pgrep -x plasmashell >/dev/null 2>&1; then break; fi
+    tries=$((tries + 1))
+    sleep 5
+done
+[ "$tries" -lt 120 ] || { echo "geen sessie gevonden" >&2; exit 1; }
+sleep 25
+
+# De omgeving van de sessie overnemen; zonder die variabelen komt het scherm-
+# programma niet bij het scherm.
+sessie_pid="$(pgrep -x plasmashell | head -1)"
+omgeving=""
+for naam in DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR XDG_SESSION_TYPE; do
+    waarde="$(tr '\0' '\n' < "/proc/$sessie_pid/environ" | sed -n "s/^$naam=//p" | head -1)"
+    [ -n "$waarde" ] && omgeving="$omgeving $naam=$waarde"
+done
+
+nummer=0
+stuur() {
+    nummer=$((nummer + 1))
+    bestand="$uit/$(printf '%02d' "$nummer")-$1.png"
+    # shellcheck disable=SC2086
+    runuser -u "$gebruiker" -- env $omgeving spectacle -b -n -f -o "$bestand" >/dev/null 2>&1 || true
+    if [ -s "$bestand" ]; then
+        curl -s -m 60 -X POST --data-binary "@$bestand" \
+            -H "X-Bestandsnaam: $(basename "$bestand")" \
+            "http://$doen:$poort/upload" >/dev/null 2>&1 || true
+        echo "verstuurd: $(basename "$bestand")"
+    else
+        echo "mislukt: $1"
+    fi
+}
+
+start() {
+    # shellcheck disable=SC2086
+    runuser -u "$gebruiker" -- env $omgeving "$@" >/dev/null 2>&1 &
+    sleep 18
+}
+
+stop() {
+    pkill -f "$1" >/dev/null 2>&1 || true
+    sleep 3
+}
+
+stuur "bureaublad"
+
+for app in werdenskantoor werdenstekst werdensreken werdenspresentatie werdenspdf dolphin systemsettings kate; do
+    start "$app"
+    stuur "$app"
+    stop "$app"
+done
+
+stuur "bureaublad-tot-slot"
+exit 0

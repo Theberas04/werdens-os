@@ -1,0 +1,90 @@
+name: Werdens OS foto's van de sessie
+
+# Maakt schermafbeeldingen van het bureaublad en de programma's, gemaakt ín de
+# sessie zelf. Dat is nodig omdat het beeldscherm van de virtuele machine op de
+# runner soms bevriest: beelden die van buitenaf worden gemaakt laten dan het
+# opstartmenu zien terwijl de sessie al loopt.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: 'Run-id van de ISO-bouw'
+        required: true
+        type: string
+      minuten:
+        description: 'Hoe lang de machine mag blijven lopen'
+        required: false
+        default: '25'
+        type: string
+
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Repo ophalen
+        uses: actions/checkout@v4
+
+      - name: Bestaande ISO ophalen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.iso_run_id }}" \
+            --repo "$GITHUB_REPOSITORY" --name werdens-os-iso --dir iso
+
+      - name: Hulpmiddelen installeren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
+
+      - name: Kernel en initrd uit de ISO halen
+        run: |
+          set -e
+          iso="$(ls -1 iso/live-image-*.hybrid.iso | head -1)"
+          xorriso -osirrox on -indev "$iso" -extract /live/vmlinuz vmlinuz \
+            -extract /live/initrd.img initrd.img
+          ls -lh vmlinuz initrd.img
+
+      - name: Ontvanger starten
+        run: |
+          nohup python3 build/ontvang-fotos.py fotos > ontvanger.log 2>&1 &
+          sleep 3
+          cat ontvanger.log
+
+      - name: Machine opstarten met de foto-opdracht
+        timeout-minutes: 35
+        run: |
+          set -e
+          iso="$(ls -1 iso/live-image-*.hybrid.iso | head -1)"
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 \
+            -machine q35 -accel tcg,thread=multi -cpu max -smp 4 -m 4096 \
+            -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,unit=1,file=vars.fd \
+            -cdrom "$iso" \
+            -kernel vmlinuz -initrd initrd.img \
+            -append "boot=live components username=user user-fullname=Werdens hostname=werdens locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us splash werdens.foto=1 werdens.foto.doen=10.0.2.2 werdens.foto.poort=8000" \
+            -display none -device virtio-vga \
+            -netdev user,id=net0 -device e1000,netdev=net0 \
+            -no-reboot -name Werdens-OS-fotos &
+          machine=$!
+          einde=$(( $(date +%s) + ${{ inputs.minuten }} * 60 ))
+          while [ "$(date +%s)" -lt "$einde" ]; do
+            sleep 30
+            echo "--- beelden tot nu toe: $(ls -1 fotos 2>/dev/null | wc -l)"
+          done
+          kill "$machine" 2>/dev/null || true
+          sleep 2
+          echo '--- log ---'; tail -20 ontvanger.log || true
+          ls -l fotos || true
+
+      - name: Foto's bewaren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: werdens-os-fotos
+          path: |
+            fotos/*.png
+            ontvanger.log
+          if-no-files-found: warn
+          retention-days: 30

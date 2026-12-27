@@ -53,24 +53,37 @@ def neem_op(iso: Path, out: Path, minuten: float, interval: float) -> int:
             nummer = 0
             menu_geopend = False
             bureaublad_op: float | None = None
+            gezien_sinds: float | None = None
+            begin = time.monotonic()
             try:
                 monitor = uefi.connect_monitor(monitor_pad, proces)
-                einde = time.monotonic() + minuten * 60
+                einde = begin + minuten * 60
                 while time.monotonic() < einde:
                     nummer += 1
                     beeld = beelden / f"beeld-{nummer:05d}.ppm"
-                    uefi.command(monitor, f"screendump {beeld}", 5)
+                    uefi.command(monitor, f"screendump {beeld}", 2)
                     if beeld.is_file():
-                        if bureaublad_op is None:
+                        verstreken = time.monotonic() - begin
+                        # Pas na een paar minuten naar het bureaublad kijken: het
+                        # opstartscherm van GRUB is kleurrijk genoeg om voor een
+                        # bureaublad door te gaan, en een toetsaanslag tijdens de
+                        # aftelling laat GRUB juist oneindig wachten. Dat is precies
+                        # hoe de eerste opname twintig minuten in het menu bleef.
+                        if bureaublad_op is None and verstreken > 240:
                             try:
                                 breedte, hoogte, pixels = uefi.read_ppm_pixels(beeld)
                             except SystemExit:
                                 breedte, hoogte, pixels = 0, 0, b""
                             if uefi.frame_is_desktop(breedte, hoogte, pixels):
-                                bureaublad_op = time.monotonic()
-                                print(f"bureaublad in beeld bij beeld {nummer}", flush=True)
-                                uefi.command(monitor, "sendkey esc", 1)
-                        elif (not menu_geopend
+                                if gezien_sinds is None:
+                                    gezien_sinds = time.monotonic()
+                                elif time.monotonic() - gezien_sinds > 2 * interval:
+                                    bureaublad_op = time.monotonic()
+                                    print(f"bureaublad in beeld bij beeld {nummer}", flush=True)
+                                    uefi.command(monitor, "sendkey esc", 1)
+                            else:
+                                gezien_sinds = None
+                        elif (bureaublad_op is not None and not menu_geopend
                               and time.monotonic() - bureaublad_op > 20):
                             # Even wachten zodat het bureaublad zelf ook in het
                             # filmpje staat, en dan het startmenu openen.

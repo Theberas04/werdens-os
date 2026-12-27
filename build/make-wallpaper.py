@@ -35,7 +35,7 @@ def gradient(width: int, height: int) -> Image.Image:
     return Image.fromarray(np.concatenate([pixels, alpha], axis=-1).astype(np.uint8), mode="RGBA")
 
 
-def bloem(width: int, height: int, vormen: list[list[tuple[float, float]]] | None = None) -> Image.Image:
+def bloem(width: int, height: int) -> Image.Image:
     """Een bloem in de sfeer van Windows 11, in onze eigen kleuren.
 
     Elk blad is een lint dat van binnen naar buiten loopt en in een punt eindigt,
@@ -43,11 +43,6 @@ def bloem(width: int, height: int, vormen: list[list[tuple[float, float]]] | Non
     over elkaar vervagen tot één vlek (dat was de eerste poging). De gloed gaat
     met 'scherm' over een donkere versie van ons eigen verloop, zodat het de
     Werdens-kleur blijft en niet het Windows-blauw.
-
-    Met `vormen` komt het eigen beeldmerk midden op de bloem te staan — de
-    achtergrond hoort het logo te blijven dragen, niet alleen een sierlijke vorm.
-    Daarachter komt een zachte donkere waas, anders valt het witte merk weg tegen
-    de gloed van het hart.
     """
     basis = gradient(width, height).convert("RGB")
     donker = Image.eval(basis, lambda waarde: int(waarde * 0.18))
@@ -81,25 +76,7 @@ def bloem(width: int, height: int, vormen: list[list[tuple[float, float]]] | Non
         teken.polygon(rand, fill=kleuren[blad % len(kleuren)] + (110,))
 
     laag = laag.filter(ImageFilter.GaussianBlur(min(width, height) / 90))
-    beeld = ImageChops.screen(donker, laag.convert("RGB"))
-
-    if vormen:
-        grootte = int(min(width, height) * 0.30)
-        x, y = (width - grootte) / 2, (height - grootte) / 2
-        waas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        ImageDraw.Draw(waas, "RGBA").ellipse(
-            [x - grootte * 0.22, y - grootte * 0.22,
-             x + grootte * 1.22, y + grootte * 1.22],
-            fill=(6, 12, 40, 150),
-        )
-        beeld = Image.alpha_composite(
-            beeld.convert("RGBA"),
-            waas.filter(ImageFilter.GaussianBlur(grootte / 5)),
-        ).convert("RGB")
-        teken_merk(ImageDraw.Draw(beeld, "RGBA"), vormen, x, y, grootte,
-                   kleur=(255, 255, 255, 255))
-
-    return beeld
+    return ImageChops.screen(donker, laag.convert("RGB"))
 
 
 def beeldmerk(pad: Path) -> list[list[tuple[float, float]]]:
@@ -197,7 +174,7 @@ def main() -> None:
     # Tom naar, dus hij wordt naast de andere geschreven om te beoordelen voordat
     # hij de standaardachtergrond wordt.
     bloem_pad = OUT.with_name("wallpaper-bloem.png")
-    bloem(width, height, vormen).save(bloem_pad, "PNG")
+    bloem(width, height).save(bloem_pad, "PNG")
     print(f"achtergrond (bloem): {bloem_pad.relative_to(HERE)}")
 
     # Dezelfde achtergrond achter het opstartmenu van het geïnstalleerde systeem.

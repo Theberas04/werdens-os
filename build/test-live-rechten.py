@@ -23,6 +23,7 @@ for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
                "adduser \"$user\" sudo",
                "/etc/xdg/kscreenlockerrc", "/etc/skel/.config/kscreenlockerrc",
                "getent passwd \"$user\"", "\"$home/.config/kscreenlockerrc\"",
+               "90-werdens-live-autologin.conf", "Session=plasmax11",
                "Autolock=false", "LockOnResume=false"):
     if needle not in script:
         raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt")

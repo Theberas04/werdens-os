@@ -88,12 +88,26 @@ fi
 #    wél opstartte. Zolang niet is aangetoond dat dit onschuldig is, blijft het
 #    weggehaald-bestand staan en lossen we het vergrendelen op met de instelling
 #    op de drie plekken hierboven.
-# for greeter in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet \
-#                /usr/libexec/kscreenlocker_greet \
-#                /usr/lib/kscreenlocker_greet; do
-#     if [ -x "$greeter" ] && [ ! -e "$greeter.uit" ]; then
-#         mv "$greeter" "$greeter.uit" 2>/dev/null || true
-#     fi
-# done
+# 5. Automatisch aanmelden als de live-gebruiker. De image zet dit al in
+#    /etc/sddm.conf.d, maar in de opname kwam het inlogscherm tóch tevoorschijn:
+#    de sessie startte wel, maar SDDM vroeg om een wachtwoord dat niet bestaat.
+#    Deze regel wordt bij het opstarten geschreven — dus ná alles wat er verder
+#    aan de configuratie mag zitten — en met de gebruikersnaam die echt bestaat.
+mkdir -p /etc/sddm.conf.d
+cat >/etc/sddm.conf.d/90-werdens-live-autologin.conf <<EOF
+# Geschreven bij het opstarten van de live-media. Zie /usr/bin/werdens-live-rechten.
+[Autologin]
+User=$user
+Session=plasmax11
+Relogin=false
+EOF
+echo "werdens: autologin voor $user ingesteld"
+
+# Alles wat hierboven is gebeurd naar het opstartlog, zodat in een opname te zien
+# is of het gelukt is (het script draait vóór de sessie, dus er is geen andere
+# plek waar dit terechtkomt).
+if [ -w /dev/ttyS0 ]; then
+    echo "werdens-live-rechten: klaar (gebruiker $user, autologin ingesteld)" >/dev/ttyS0
+fi
 
 exit 0

@@ -14,6 +14,13 @@ set -e
 
 grep -qw 'werdens.foto=1' /proc/cmdline 2>/dev/null || exit 0
 
+# Alles wat dit script doet naar het opstartlog schrijven, zodat in de opname te
+# zien is waar het stopt. Zonder dit is er geen enkele aanwijzing.
+if [ -w /dev/ttyS0 ]; then
+    exec >>/dev/ttyS0 2>&1
+fi
+echo "werdens-fotos: gestart"
+
 doen="10.0.2.2"
 poort="8000"
 gebruiker="user"

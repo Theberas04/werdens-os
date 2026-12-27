@@ -2,14 +2,18 @@
 Description=Werdens OS — schermafbeeldingen van de sessie zelf
 # Alleen als het opstarten erom vraagt; op een normale machine gebeurt er niets.
 ConditionKernelCommandLine=werdens.foto=1
-After=graphical.target systemd-user-sessions.service
-Wants=graphical.target
+After=systemd-user-sessions.service
 
 [Service]
-Type=oneshot
+# Géén oneshot: dan zou graphical.target op dit hulpmiddel wachten, terwijl het
+# hulpmiddel op de sessie wacht die pas na dat target komt. Dat is een kring en
+# dan gebeurt er niets (zo is de eerste versie nooit gestart). Als gewone dienst
+# begint hij meteen en blokkeert hij de opstart niet.
+Type=simple
 ExecStart=/usr/bin/werdens-fotos
+TimeoutStartSec=infinity
 # Mag niet blijven hangen als er iets misgaat; het is een hulpmiddel, geen dienst.
-TimeoutStartSec=900
+TimeoutStopSec=30
 
 [Install]
 WantedBy=graphical.target

@@ -25,20 +25,28 @@ done
 # genoeg om gewoon door te starten als je niets doet.
 TIMEOUT=10
 
-for cfg in boot/grub/grub.cfg boot/grub/config.cfg boot/grub/loopback.cfg; do
-    [ -f "$cfg" ] || continue
+# De bestanden staan niet bij elke live-build-versie op dezelfde plek (GRUB in
+# boot/grub/, syslinux in syslinux/ of boot/syslinux/), dus ze worden gezocht in
+# plaats van aangenomen.
+grub_configs="$(find . -maxdepth 4 -type f \( -name 'grub.cfg' -o -name 'config.cfg' -o -name 'loopback.cfg' \) 2>/dev/null | grep -i grub || true)"
+syslinux_configs="$(find . -maxdepth 4 -type f \( -name 'syslinux.cfg' -o -name 'stdmenu.cfg' \) 2>/dev/null || true)"
+
+for cfg in $grub_configs; do
     sed -i -E '/^[[:space:]]*set[[:space:]]+timeout=/d; /^[[:space:]]*set[[:space:]]+default=/d' "$cfg"
     { printf 'set timeout=%s\nset default=0\n' "$TIMEOUT"; cat "$cfg"; } > "$cfg.werdens" && mv "$cfg.werdens" "$cfg"
     echo "Werdens OS: time-out in $cfg"
 done
 
-for cfg in boot/syslinux/syslinux.cfg boot/syslinux/stdmenu.cfg; do
-    [ -f "$cfg" ] || continue
+for cfg in $syslinux_configs; do
     # syslinux rekent in tienden van seconden.
     sed -i -E '/^[[:space:]]*timeout[[:space:]]+[0-9]+/d; /^[[:space:]]*prompt[[:space:]]+[0-9]+/d' "$cfg"
     { printf 'timeout %s\nprompt 0\n' "$(( TIMEOUT * 10 ))"; cat "$cfg"; } > "$cfg.werdens" && mv "$cfg.werdens" "$cfg"
     echo "Werdens OS: time-out in $cfg"
 done
+
+if [ -z "$grub_configs" ] && [ -z "$syslinux_configs" ]; then
+    echo "WAARSCHUWING: geen opstartconfiguratie gevonden — het menu start dan niet vanzelf door" >&2
+fi
 
 # Laat zien wat er nu staat, zodat een fout in de log meteen opvalt.
 grep -h '^menuentry' boot/grub/grub.cfg 2>/dev/null || true

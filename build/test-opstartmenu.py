@@ -17,11 +17,11 @@ if not HOOK.is_file():
 
 hook = HOOK.read_text(encoding="utf-8")
 for needle in ("TIMEOUT=10",
-               "boot/grub/grub.cfg", "boot/grub/config.cfg",
-               "boot/syslinux/syslinux.cfg", "boot/syslinux/stdmenu.cfg",
+               "grub.cfg", "config.cfg", "loopback.cfg",
+               "syslinux.cfg", "stdmenu.cfg",
                "set timeout=%s", "set default=0",
                "timeout %s", "prompt 0",
-               "TIMEOUT * 10"):
+               "TIMEOUT * 10", "find ."):
     if needle not in hook:
         raise SystemExit(f"{HOOK}: {needle!r} ontbreekt")
 

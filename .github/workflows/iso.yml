@@ -127,23 +127,26 @@ jobs:
       - name: Controleer of het opstartmenu vanzelf doorstart
         run: |
           set -e
-          voor=0
-          for f in build/boot/grub/grub.cfg build/boot/grub/config.cfg; do
-            [ -f "$f" ] || continue
-            voor=$((voor + 1))
+          # De binary-map van live-build; daar staan de opstartbestanden.
+          basis="build/binary"
+          [ -d "$basis" ] || basis="."
+          grub=$(find "$basis" -maxdepth 4 -type f \( -name 'grub.cfg' -o -name 'config.cfg' \) 2>/dev/null | grep -i grub || true)
+          sysl=$(find "$basis" -maxdepth 4 -type f \( -name 'syslinux.cfg' -o -name 'stdmenu.cfg' \) 2>/dev/null || true)
+          aantal=0
+          for f in $grub; do
+            aantal=$((aantal + 1))
             echo "--- $f ---"
             grep -nE '^[[:space:]]*set[[:space:]]+(timeout|default)=' "$f" || true
             grep -qE '^[[:space:]]*set[[:space:]]+timeout=[1-9]' "$f" || { echo "FOUT: $f start niet vanzelf door"; exit 1; }
           done
-          for f in build/boot/syslinux/syslinux.cfg build/boot/syslinux/stdmenu.cfg; do
-            [ -f "$f" ] || continue
-            voor=$((voor + 1))
+          for f in $sysl; do
+            aantal=$((aantal + 1))
             echo "--- $f ---"
             grep -nE '^[[:space:]]*(timeout|prompt)[[:space:]]' "$f" || true
             grep -qE '^[[:space:]]*timeout[[:space:]]+[1-9]' "$f" || { echo "FOUT: $f start niet vanzelf door"; exit 1; }
           done
-          [ "$voor" -gt 0 ] || { echo 'FOUT: geen opstartconfiguratie gevonden'; exit 1; }
-          echo "Opstartmenu start vanzelf door in $voor bestand(en)."
+          [ "$aantal" -gt 0 ] || { echo 'FOUT: geen opstartconfiguratie gevonden'; exit 1; }
+          echo "Opstartmenu start vanzelf door in $aantal bestand(en)."
 
       - name: QEMU en UEFI-firmware installeren
         run: |

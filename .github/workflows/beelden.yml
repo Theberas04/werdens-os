@@ -1,0 +1,47 @@
+name: Werdens OS beelden
+
+# Maakt schermafbeeldingen van het bureaublad en de programma's: aanmelden zoals
+# een gebruiker, dan de programma's één voor één openen en vastleggen.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: 'Run-id van de ISO-bouw'
+        required: true
+        type: string
+
+jobs:
+  beelden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Repo ophalen
+        uses: actions/checkout@v4
+
+      - name: Bestaande ISO ophalen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.iso_run_id }}" \
+            --repo "$GITHUB_REPOSITORY" --name werdens-os-iso --dir iso
+
+      - name: QEMU en UEFI-firmware installeren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+
+      - name: Beelden maken
+        timeout-minutes: 35
+        run: |
+          python3 build/maak-fotos.py "$(ls -1 iso/live-image-*.hybrid.iso | head -1)" beelden
+
+      - name: Beelden bewaren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: werdens-os-beelden
+          path: |
+            beelden/*.png
+            beelden/qemu-fotos.log
+          if-no-files-found: warn
+          retention-days: 30

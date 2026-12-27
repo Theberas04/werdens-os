@@ -322,7 +322,11 @@ def qemu_opdracht(iso: Path, monitor_path: Path, vars_copy: Path,
         "-cdrom", str(iso),
         "-boot", "order=d",
         "-display", "none",
-        "-vga", "std",
+        # virtio-vga in plaats van de standaardkaart: met de standaard VGA
+        # bevriest het beeld in deze VM's soms op een vroege frame (het
+        # opstartmenu blijft staan terwijl de sessie al loopt), en dan liegen
+        # zowel de schermafbeeldingen als de controle erop.
+        "-device", "virtio-vga",
         "-netdev", "user,id=net0",
         "-device", "e1000,netdev=net0",
         "-monitor", f"unix:{monitor_path},server,nowait",

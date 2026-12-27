@@ -1,0 +1,59 @@
+name: Werdens OS filmpje
+
+# Neemt het opstarten van een bestaande ISO op en levert een mp4.
+# Los van de ISO-bouw, zodat een filmpje maken nooit een nieuwe bouw kost.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: 'Run-id van de ISO-bouw waar het filmpje van gemaakt wordt'
+        required: true
+        type: string
+      minuten:
+        description: 'Opnameduur in minuten'
+        required: false
+        default: '20'
+        type: string
+
+jobs:
+  filmpje:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Repo ophalen
+        uses: actions/checkout@v4
+
+      - name: Bestaande ISO ophalen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.iso_run_id }}" \
+            --repo "$GITHUB_REPOSITORY" --name werdens-os-iso --dir iso
+
+      - name: ISO controleren
+        run: |
+          set -e
+          stat -c '%n %s bytes' iso/live-image-amd64.hybrid.iso
+          file iso/live-image-amd64.hybrid.iso
+
+      - name: QEMU, UEFI-firmware en ffmpeg installeren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf ffmpeg
+
+      - name: Opstarten opnemen
+        timeout-minutes: 55
+        run: |
+          python3 build/maak-video.py iso/live-image-amd64.hybrid.iso video \
+            --minuten "${{ inputs.minuten }}"
+
+      - name: Filmpje bewaren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: werdens-os-filmpje
+          path: |
+            video/*.mp4
+            video/qemu-video.log
+          if-no-files-found: warn
+          retention-days: 30

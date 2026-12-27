@@ -284,6 +284,53 @@ def capture(monitor: socket.socket, out: Path, stem: str) -> Path:
     return ppm
 
 
+def ovmf_bestanden() -> tuple[str, str]:
+    """De UEFI-firmware die op deze machine staat (code en variabelen)."""
+    return (
+        first_existing([
+            "/usr/share/OVMF/OVMF_CODE_4M.fd",
+            "/usr/share/OVMF/OVMF_CODE.fd",
+        ]),
+        first_existing([
+            "/usr/share/OVMF/OVMF_VARS_4M.fd",
+            "/usr/share/OVMF/OVMF_VARS.fd",
+        ]),
+    )
+
+
+def qemu_opdracht(iso: Path, monitor_path: Path, vars_copy: Path,
+                  naam: str = "Werdens-OS") -> list[str]:
+    """De QEMU-regel waarmee de ISO als UEFI-VM opstart.
+
+    Staat hier zodat de test én de video-opname dezelfde machine opstarten; twee
+    losse regels lopen vroeg of laat uit elkaar en dan test je iets anders dan je
+    filmt.
+    """
+    qemu = shutil.which("qemu-system-x86_64")
+    if not qemu:
+        raise SystemExit("qemu-system-x86_64 ontbreekt")
+    code, _ = ovmf_bestanden()
+    return [
+        qemu,
+        "-machine", "q35",
+        "-accel", "tcg,thread=multi",
+        "-cpu", "max",
+        "-smp", "4",
+        "-m", "4096",
+        "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}",
+        "-drive", f"if=pflash,format=raw,unit=1,file={vars_copy}",
+        "-cdrom", str(iso),
+        "-boot", "order=d",
+        "-display", "none",
+        "-vga", "std",
+        "-netdev", "user,id=net0",
+        "-device", "e1000,netdev=net0",
+        "-monitor", f"unix:{monitor_path},server,nowait",
+        "-no-reboot",
+        "-name", naam,
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("iso", type=Path)
@@ -295,17 +342,7 @@ def main() -> None:
     out = args.output_dir.resolve()
     if not iso.is_file() or iso.stat().st_size < 100_000_000:
         raise SystemExit(f"ISO ontbreekt of is verdacht klein: {iso}")
-    qemu = shutil.which("qemu-system-x86_64")
-    if not qemu:
-        raise SystemExit("qemu-system-x86_64 ontbreekt")
-    code = first_existing([
-        "/usr/share/OVMF/OVMF_CODE_4M.fd",
-        "/usr/share/OVMF/OVMF_CODE.fd",
-    ])
-    vars_template = first_existing([
-        "/usr/share/OVMF/OVMF_VARS_4M.fd",
-        "/usr/share/OVMF/OVMF_VARS.fd",
-    ])
+    _, vars_template = ovmf_bestanden()
     out.mkdir(parents=True, exist_ok=True)
     log = out / "qemu-uefi.log"
     with tempfile.TemporaryDirectory(prefix="werdens-uefi-") as temp:
@@ -314,25 +351,10 @@ def main() -> None:
         shutil.copyfile(vars_template, vars_copy)
         monitor_path = tempdir / "monitor.sock"
         with log.open("wb") as logfile:
-            proc = subprocess.Popen([
-                qemu,
-                "-machine", "q35",
-                "-accel", "tcg,thread=multi",
-                "-cpu", "max",
-                "-smp", "4",
-                "-m", "4096",
-                "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}",
-                "-drive", f"if=pflash,format=raw,unit=1,file={vars_copy}",
-                "-cdrom", str(iso),
-                "-boot", "order=d",
-                "-display", "none",
-                "-vga", "std",
-                "-netdev", "user,id=net0",
-                "-device", "e1000,netdev=net0",
-                "-monitor", f"unix:{monitor_path},server,nowait",
-                "-no-reboot",
-                "-name", "Werdens-OS-UEFI-smoke-test",
-            ], stdout=logfile, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen(
+                qemu_opdracht(iso, monitor_path, vars_copy, "Werdens-OS-UEFI-smoke-test"),
+                stdout=logfile, stderr=subprocess.STDOUT,
+            )
             try:
                 monitor = connect_monitor(monitor_path, proc)
                 boot_live_desktop(monitor, proc, args.wait_seconds)

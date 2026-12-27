@@ -63,8 +63,9 @@ jobs:
             -drive if=pflash,format=raw,unit=1,file=vars.fd \
             -cdrom "$iso" \
             -kernel vmlinuz -initrd initrd.img \
-            -append "boot=live components username=user user-fullname=Werdens hostname=werdens locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us splash werdens.foto=1 werdens.foto.doen=10.0.2.2 werdens.foto.poort=8000" \
+            -append "boot=live components username=user user-fullname=Werdens hostname=werdens locales=nl_NL.UTF-8 keyboard-layouts=nl keyboard-variant=us splash console=ttyS0,115200 werdens.foto=1 werdens.foto.doen=10.0.2.2 werdens.foto.poort=8000" \
             -display none -device virtio-vga \
+            -serial file:console.log \
             -netdev user,id=net0 -device e1000,netdev=net0 \
             -no-reboot -name Werdens-OS-fotos &
           machine=$!
@@ -77,6 +78,8 @@ jobs:
           sleep 2
           echo '--- log ---'; tail -20 ontvanger.log || true
           ls -l fotos || true
+          echo '--- laatste regels van de machine ---'
+          tail -40 console.log || true
 
       - name: Foto's bewaren
         if: always()
@@ -86,5 +89,6 @@ jobs:
           path: |
             fotos/*.png
             ontvanger.log
+            console.log
           if-no-files-found: warn
           retention-days: 30

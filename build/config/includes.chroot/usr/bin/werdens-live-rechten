@@ -35,7 +35,6 @@ tries=0
 while [ "$tries" -lt 30 ]; do
     if id "$user" >/dev/null 2>&1; then
         adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
-        passwd -d "$user" >/dev/null 2>&1 || true
         break
     fi
     tries=$((tries + 1))
@@ -82,12 +81,19 @@ fi
 #    komt. Zonder vergrendelaar kan de sessie niet op slot. Dit raakt alleen de
 #    live-sessie (de schijf is een overlay); een geïnstalleerd systeem houdt
 #    zijn vergrendelscherm.
-for greeter in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet \
-               /usr/libexec/kscreenlocker_greet \
-               /usr/lib/kscreenlocker_greet; do
-    if [ -x "$greeter" ] && [ ! -e "$greeter.uit" ]; then
-        mv "$greeter" "$greeter.uit" 2>/dev/null || true
-    fi
-done
+#
+#    LET OP: dit staat uit. Een ISO waarin de vergrendelaar was weggehaald, kwam
+#    in de virtuele machine niet meer door naar het bureaublad — zwart scherm, in
+#    drie opeenvolgende opnames, terwijl dezelfde machine met de vergrendelaar
+#    wél opstartte. Zolang niet is aangetoond dat dit onschuldig is, blijft het
+#    weggehaald-bestand staan en lossen we het vergrendelen op met de instelling
+#    op de drie plekken hierboven.
+# for greeter in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet \
+#                /usr/libexec/kscreenlocker_greet \
+#                /usr/lib/kscreenlocker_greet; do
+#     if [ -x "$greeter" ] && [ ! -e "$greeter.uit" ]; then
+#         mv "$greeter" "$greeter.uit" 2>/dev/null || true
+#     fi
+# done
 
 exit 0

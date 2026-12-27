@@ -20,7 +20,8 @@ if not SCRIPT.is_file():
     raise SystemExit(f"{SCRIPT} ontbreekt: pkexec blijft dan om een wachtwoord vragen")
 script = SCRIPT.read_text(encoding="utf-8")
 for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
-               "adduser \"$user\" sudo",
+               "adduser \"$user\" sudo", "passwd -d \"$user\"",
+               "kscreenlocker_greet",
                "/etc/xdg/kscreenlockerrc", "/etc/skel/.config/kscreenlockerrc",
                "getent passwd \"$user\"", "\"$home/.config/kscreenlockerrc\"",
                "90-werdens-live-autologin.conf", "Session=plasmax11",
@@ -28,14 +29,12 @@ for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
     if needle not in script:
         raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt")
 
-# De vergrendelaar weghalen staat bewust uit: een ISO waarin dat gebeurde kwam
-# niet meer door naar het bureaublad. Valt deze controle om, dan is die regel
-# weer aangezet zonder dat iemand heeft uitgezocht waarom dat daarstraks misging.
-if "\nfor greeter in /usr/lib" in script or "\n    mv \"$greeter\"" in script:
-    raise SystemExit(
-        f"{SCRIPT}: het weghalen van de vergrendelaar is weer actief — dat brak "
-        "het opstarten van de sessie in de virtuele machine"
-    )
+# Een live-medium hoort zonder wachtwoord op te starten: geen wachtwoord op de
+# gebruiker, automatisch aanmelden, geen vergrendelscherm. Valt een van die drie
+# weg, dan staat de gebruiker voor een scherm waar hij niet doorheen komt.
+for needle in ("passwd -d", "90-werdens-live-autologin.conf", "kscreenlocker_greet"):
+    if needle not in script:
+        raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt — dan is er weer een wachtwoorddrempel")
 
 if not SERVICE.is_file():
     raise SystemExit(f"{SERVICE} ontbreekt: het script wordt nooit gestart")

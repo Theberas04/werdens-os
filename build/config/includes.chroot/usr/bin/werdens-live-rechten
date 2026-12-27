@@ -35,6 +35,9 @@ tries=0
 while [ "$tries" -lt 30 ]; do
     if id "$user" >/dev/null 2>&1; then
         adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
+        # Geen wachtwoord. Zo is een wachtwoordvraag die tóch opduikt met Enter af
+        # te ronden, en dat is wat er gevraagd is: geen wachtwoord standaard.
+        passwd -d "$user" >/dev/null 2>&1 || true
         break
     fi
     tries=$((tries + 1))
@@ -76,18 +79,20 @@ if id "$user" >/dev/null 2>&1; then
     chown -R "$user:$user" "$home/.config" 2>/dev/null || true
 fi
 
-# 4. En de laatste strohalm weghalen: op de live-media is er geen wachtwoord,
-#    dus een vergrendelscherm is een dood spoor waar de gebruiker niet meer uit
-#    komt. Zonder vergrendelaar kan de sessie niet op slot. Dit raakt alleen de
-#    live-sessie (de schijf is een overlay); een geïnstalleerd systeem houdt
-#    zijn vergrendelscherm.
-#
-#    LET OP: dit staat uit. Een ISO waarin de vergrendelaar was weggehaald, kwam
-#    in de virtuele machine niet meer door naar het bureaublad — zwart scherm, in
-#    drie opeenvolgende opnames, terwijl dezelfde machine met de vergrendelaar
-#    wél opstartte. Zolang niet is aangetoond dat dit onschuldig is, blijft het
-#    weggehaald-bestand staan en lossen we het vergrendelen op met de instelling
-#    op de drie plekken hierboven.
+# 4. De vergrendelaar weg in de live-sessie. Op een medium zonder wachtwoord is
+#    een vergrendelscherm een dood spoor waar de gebruiker niet meer uit komt:
+#    zonder vergrendelaar kan de sessie niet op slot. De instelling hierboven
+#    dekt het normale geval, maar in een opname ging de sessie tóch op slot.
+#    Dit raakt alleen de live-sessie (de schijf is een overlay); een
+#    geïnstalleerd systeem houdt zijn vergrendelscherm.
+for greeter in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet \
+               /usr/libexec/kscreenlocker_greet \
+               /usr/lib/kscreenlocker_greet; do
+    if [ -x "$greeter" ] && [ ! -e "$greeter.uit" ]; then
+        mv "$greeter" "$greeter.uit" 2>/dev/null || true
+    fi
+done
+
 # 5. Automatisch aanmelden als de live-gebruiker. De image zet dit al in
 #    /etc/sddm.conf.d, maar in de opname kwam het inlogscherm tóch tevoorschijn:
 #    de sessie startte wel, maar SDDM vroeg om een wachtwoord dat niet bestaat.

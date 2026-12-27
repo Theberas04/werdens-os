@@ -32,7 +32,8 @@ for needle in ("boot=live", "polkit.Result.YES", "polkit-1/rules.d",
 # Een live-medium hoort zonder wachtwoord op te starten: geen wachtwoord op de
 # gebruiker, automatisch aanmelden, geen vergrendelscherm. Valt een van die drie
 # weg, dan staat de gebruiker voor een scherm waar hij niet doorheen komt.
-for needle in ("passwd -d", "90-werdens-live-autologin.conf", "kscreenlocker_greet"):
+for needle in ("passwd -d", "90-werdens-live-autologin.conf", "kscreenlocker_greet",
+               "useradd -m -s /bin/bash -G sudo", "99-werdens-live", "NOPASSWD"):
     if needle not in script:
         raise SystemExit(f"{SCRIPT}: {needle!r} ontbreekt — dan is er weer een wachtwoorddrempel")
 

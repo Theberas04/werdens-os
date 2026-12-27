@@ -33,16 +33,41 @@ done
 #    met Enter af te ronden is.
 tries=0
 while [ "$tries" -lt 30 ]; do
-    if id "$user" >/dev/null 2>&1; then
-        adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
-        # Geen wachtwoord. Zo is een wachtwoordvraag die tóch opduikt met Enter af
-        # te ronden, en dat is wat er gevraagd is: geen wachtwoord standaard.
-        passwd -d "$user" >/dev/null 2>&1 || true
-        break
-    fi
+    id "$user" >/dev/null 2>&1 && break
     tries=$((tries + 1))
     sleep 1
 done
+
+meld() {
+    echo "werdens-live-rechten: $1"
+    if [ -w /dev/ttyS0 ]; then
+        echo "werdens-live-rechten: $1" >/dev/ttyS0
+    fi
+    return 0
+}
+
+# Bestaat de live-gebruiker niet, dan is de live-configuratie niet uitgevoerd —
+# en dan kan niemand aanmelden, hoe goed de rest ook staat. Op het aanmeldscherm
+# verscheen zelfs een leeg gebruikersnaamveld, wat precies dat betekent. De
+# gebruiker wordt daarom hier aangemaakt, met sudo zonder wachtwoord en zonder
+# wachtwoord, zoals een live-sessie hoort te zijn.
+if ! id "$user" >/dev/null 2>&1; then
+    meld "gebruiker $user bestaat niet — wordt aangemaakt"
+    useradd -m -s /bin/bash -G sudo "$user" >/dev/null 2>&1 || true
+else
+    meld "gebruiker $user bestaat"
+    adduser "$user" sudo >/dev/null 2>&1 || usermod -aG sudo "$user" >/dev/null 2>&1 || true
+fi
+
+# Geen wachtwoord: een wachtwoordvraag die tóch opduikt is dan met Enter af te
+# ronden. Dit is wat er gevraagd is — geen wachtwoord standaard.
+passwd -d "$user" >/dev/null 2>&1 || true
+
+# sudo zonder wachtwoord, dezelfde vrijstelling die Debian's live-configuratie
+# normaal klaarzet. De installer van Debian gebruikt die.
+mkdir -p /etc/sudoers.d
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" >/etc/sudoers.d/99-werdens-live
+chmod 0440 /etc/sudoers.d/99-werdens-live
 
 # 2. De polkit-regel die de installer zonder wachtwoord laat starten.
 mkdir -p /etc/polkit-1/rules.d

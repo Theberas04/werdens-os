@@ -46,6 +46,26 @@ jobs:
           xorriso -osirrox on -indev "$iso" -extract /live/filesystem.squashfs fs.squashfs
           ls -lh fs.squashfs
 
+      - name: Opstartconfiguratie in de ISO
+        run: |
+          set +e
+          iso="$(ls -1 iso/live-image-*.hybrid.iso | head -1)"
+          mkdir -p uit
+          echo '=== welke opstartbestanden zitten er in de ISO? ==='
+          xorriso -indev "$iso" -find / -name grub.cfg -print 2>/dev/null
+          xorriso -indev "$iso" -find / -name syslinux.cfg -print 2>/dev/null
+          xorriso -indev "$iso" -find / -name stdmenu.cfg -print 2>/dev/null
+          echo
+          echo '=== de time-outregels uit die bestanden ==='
+          for p in /boot/grub/grub.cfg /boot/grub/config.cfg /boot/grub/loopback.cfg \
+                   /EFI/boot/grub.cfg /boot/syslinux/syslinux.cfg /syslinux/syslinux.cfg /syslinux/stdmenu.cfg; do
+            naam="$(printf '%s' "$p" | tr '/' '_')"
+            if xorriso -osirrox on -indev "$iso" -extract "$p" "uit/$naam" >/dev/null 2>&1; then
+              echo "--- $p ---"
+              grep -nE '^[[:space:]]*(set[[:space:]]+)?(timeout|default|prompt)' "uit/$naam" | head -12
+            fi
+          done
+
       - name: Installer-snelkoppeling in de image
         run: |
           set +e

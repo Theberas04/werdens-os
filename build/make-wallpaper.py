@@ -10,11 +10,12 @@ branding-hook naar /usr/share/wallpapers/WerdensOS/ kopieert.
 
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "config" / "includes.chroot" / "usr" / "share" / "werdens-os" / "wallpaper.png"
@@ -32,6 +33,50 @@ def gradient(width: int, height: int) -> Image.Image:
     pixels = np.stack([np.interp(t, stops, colours[:, ch]) for ch in range(3)], axis=-1)
     alpha = np.full((height, width, 1), 255.0)
     return Image.fromarray(np.concatenate([pixels, alpha], axis=-1).astype(np.uint8), mode="RGBA")
+
+
+def bloem(width: int, height: int) -> Image.Image:
+    """Een bloem in de sfeer van Windows 11, in onze eigen kleuren.
+
+    Elk blad is een lint dat van binnen naar buiten loopt en in een punt eindigt,
+    onderweg een stukje meedraaiend. Alleen zo ontstaat een bloem; losse ellipsen
+    over elkaar vervagen tot één vlek (dat was de eerste poging). De gloed gaat
+    met 'scherm' over een donkere versie van ons eigen verloop, zodat het de
+    Werdens-kleur blijft en niet het Windows-blauw.
+    """
+    basis = gradient(width, height).convert("RGB")
+    donker = Image.eval(basis, lambda waarde: int(waarde * 0.18))
+
+    laag = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    teken = ImageDraw.Draw(laag, "RGBA")
+    midden_x, midden_y = width / 2, height / 2
+    straal = min(width, height) * 0.44
+    kleuren = [(65, 219, 233), (46, 107, 255), (59, 59, 245), (110, 80, 255)]
+
+    aantal = 14
+    stappen = 24
+    for blad in range(aantal):
+        beginhoek = 2 * math.pi * blad / aantal
+        boog = 0.55
+        rand = []
+        for stap in range(stappen + 1):
+            t = stap / stappen
+            r = straal * (0.02 + 0.98 * t)
+            hoek = beginhoek + boog * t
+            half = 0.26 * (1 - t) ** 1.2 + 0.02
+            rand.append((midden_x + r * math.cos(hoek + half),
+                         midden_y + r * math.sin(hoek + half)))
+        for stap in range(stappen, -1, -1):
+            t = stap / stappen
+            r = straal * (0.02 + 0.98 * t)
+            hoek = beginhoek + boog * t
+            half = 0.26 * (1 - t) ** 1.2 + 0.02
+            rand.append((midden_x + r * math.cos(hoek - half),
+                         midden_y + r * math.sin(hoek - half)))
+        teken.polygon(rand, fill=kleuren[blad % len(kleuren)] + (110,))
+
+    laag = laag.filter(ImageFilter.GaussianBlur(min(width, height) / 90))
+    return ImageChops.screen(donker, laag.convert("RGB"))
 
 
 def beeldmerk(pad: Path) -> list[list[tuple[float, float]]]:
@@ -124,6 +169,13 @@ def main() -> None:
         teken_merk(tekenaar, vormen, (width - grootte) / 2, (height - grootte) / 2, grootte)
     vlak.convert("RGB").save(schoon, "PNG")
     print(f"achtergrond (schoon): {schoon.relative_to(HERE)}")
+
+    # De bloemvariant: de sfeer van Windows 11, maar in onze kleuren. Hier kijkt
+    # Tom naar, dus hij wordt naast de andere geschreven om te beoordelen voordat
+    # hij de standaardachtergrond wordt.
+    bloem_pad = OUT.with_name("wallpaper-bloem.png")
+    bloem(width, height).save(bloem_pad, "PNG")
+    print(f"achtergrond (bloem): {bloem_pad.relative_to(HERE)}")
 
     # Dezelfde achtergrond achter het opstartmenu van het geïnstalleerde systeem.
     # /etc/default/grub verwijst naar dit bestand via GRUB_BACKGROUND.

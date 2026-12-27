@@ -314,12 +314,12 @@ def qemu_opdracht(iso: Path, monitor_path: Path, vars_copy: Path,
         qemu,
         "-machine", "q35",
         "-accel", "tcg,thread=multi",
-        # Geen `-cpu max`: onder emulatie biedt die AVX-instructies die Mesa's
-        # software-renderer (llvmpipe) laten crashen — de sessie valt dan om en
-        # het scherm blijft zwart of bevroren, waardoor schermafbeeldingen en de
-        # controle daarop het verkeerde laten zien. Een Nehalem heeft SSE4.2 en
-        # geen AVX, en daar werkt llvmpipe wel mee.
-        "-cpu", "Nehalem",
+        # Geen `-cpu max` kaal: onder emulatie biedt die AVX-instructies die Mesa's
+        # software-renderer (llvmpipe) laten crashen — 'llvmpipe segfault ... likely
+        # on CPU 3' in het opstartlog, waarna de sessie omvalt en het scherm zwart
+        # blijft. Alleen AVX eraf dus; een kaal `Nehalem` bleek te karig, want dan
+        # komt de machine niet eens tot de grafische sessie.
+        "-cpu", "max,-avx,-avx2",
         "-smp", "4",
         "-m", "4096",
         "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}",

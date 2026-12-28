@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAKKETTEN = HERE / "config" / "package-lists" / "werdenos.list.chroot"
-UITDUNNEN = HERE / "config" / "hooks" / "normal" / "0350-werdens-uitdunnen.hook.chroot"
+UITDUNNEN = HERE / "config" / "hooks" / "live" / "0350-werdens-uitdunnen.hook.chroot"
 ZRAM = HERE / "config" / "includes.chroot" / "etc" / "default" / "zramswap"
 
 

@@ -66,8 +66,6 @@ espeak-ng
 # herverdeling — Chromium wel. Ze delen dezelfde engine, dus elke site die in
 # Chrome werkt, werkt hier ook.
 chromium
-thunderbird
-vlc
 gwenview
 okular
 ffmpeg
@@ -81,6 +79,10 @@ zip
 rsync
 locales
 sudo
+# zram: gecomprimeerd geheugen als wisselruimte. Op een machine met weinig
+# geheugen is dit wat het verschil maakt tussen bruikbaar en stroperig — het
+# Linux-equivalent van wat Tiny11 doet door op zwakke machines te mikken.
+zram-tools
 # De volledige Noto-set is honderden megabytes; de kern-set dekt de talen die
 # hier gebruikt worden.
 fonts-noto-core

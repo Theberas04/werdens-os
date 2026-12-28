@@ -1,0 +1,40 @@
+#!/bin/sh
+# Werdens OS — uitdunnen: alleen wat niets toevoegt eruit.
+#
+# Tiny11 haalt honderden megabytes weg door documentatie, hulpteksten en
+# vertalingen te laten vallen. Dat doen we hier ook, met één grens die we niet
+# overgaan: de copyright- en licentiebestanden blijven staan. Die horen bij de
+# software (het is de naamsvermelding waar de licenties om vragen) en ze zijn
+# onderdeel van wat we beloven in de licentie-afspraken. Wat weg kan is wat geen
+# naslag is: de handleidingen, de veranderlogboeken en de vertalingen van talen
+# die hier niet gebruikt worden.
+set -e
+
+echo "-- Werdens uitdunnen: handleidingen"
+rm -rf /usr/share/man/* 2>/dev/null || true
+rm -rf /usr/share/doc/*/changelog* 2>/dev/null || true
+rm -rf /usr/share/doc/*/NEWS* 2>/dev/null || true
+rm -rf /usr/share/help/* 2>/dev/null || true
+
+echo "-- Werdens uitdunnen: vertalingen anders dan Nederlands"
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d \
+    ! -name 'nl*' ! -name 'en*' \
+    -exec rm -rf {} + 2>/dev/null || true
+# En de vertalingen van de desktop zelf, die op een andere plek staan.
+find /usr/share/locale-langpack -mindepth 1 -maxdepth 1 -type d \
+    ! -name 'nl*' ! -name 'en*' \
+    -exec rm -rf {} + 2>/dev/null || true
+
+echo "-- Werdens uitdunnen: pakketboeken en wisselbestanden"
+apt-get clean
+rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+rm -rf /var/cache/apt/* 2>/dev/null || true
+rm -f /var/cache/ldconfig/aux-cache 2>/dev/null || true
+
+echo "-- Werdens zram aanzetten (wisselruimte in het geheugen)"
+# De instellingen staan in /etc/default/zramswap; hier alleen aanzetten zodat de
+# dienst bij het opstarten meegaat. Mislukt dat, dan is dat geen reden om de bouw
+# te laten vallen — vandaar de || true.
+systemctl enable zramswap.service >/dev/null 2>&1 || true
+
+echo "-- Werdens uitdunnen klaar"

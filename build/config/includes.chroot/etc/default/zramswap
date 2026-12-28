@@ -1,0 +1,13 @@
+# Werdens OS — wisselruimte in het geheugen (zram).
+#
+# Op een machine met weinig geheugen bepaalt dit of het systeem bruikbaar is.
+# zram maakt een gecomprimeerd blok in het geheugen en gebruikt dat als
+# wisselruimte: er wordt niets naar de schijf geschreven en de schijf blijft dus
+# ook ongemoeid (belangrijk op een live-medium, waar de schijf alleen-lezen is).
+#
+# zstd comprimeert beter dan lz4 en is op deze machines snel genoeg; de helft van
+# het geheugen is de gangbare keuze — groot genoeg om te helpen, klein genoeg om
+# het echte geheugen niet op te eten.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
